@@ -140,6 +140,9 @@ def process_job(job):
         save(job, video=video, status='completed', timing={**timing, 'completed_at': time.time()})
         logger.info('Video job %s completed: %s', job.pk, timing_response(job))
     except VideoError as exc:
+        if exc.details.get('http_status') == 429:
+            logger.warning('Video job %s throttled: stage=%s provider=%s',
+                           job.pk, job.status, exc.details)
         save(job, status='failed', error_code=exc.code, error_message=str(exc),
              provider_error=exc.details, retryable=exc.retryable)
     except Exception:

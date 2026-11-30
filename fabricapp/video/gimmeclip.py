@@ -23,6 +23,8 @@ def provider_error_details(result):
     if stage in ('source', 'generating', 'transcribing', 'translating', 'rendering', 'saving'):
         details['stage'] = stage
     message = result.get('error')
+    if not isinstance(message, str):
+        message = result.get('detail')
     if isinstance(message, str):
         for secret in (settings.GIMMECLIP_API_KEY, getattr(settings, 'VIDEO_API_TOKEN', ''), settings.CLOUDFLARE_API_TOKEN):
             if secret:
@@ -57,11 +59,37 @@ class GimmeclipClient:
                              else 'Gimmeclip is temporarily unavailable.', not submission)
         if response.status_code not in (200, 201, 202):
             status = response.status_code
+            details = {}
+            if status == 429:
+                try:
+                    body = response.json()
+                    if isinstance(body, dict):
+                        details = provider_error_details(body)
+                except ValueError:
+                    pass
+                retry_after = response.headers.get('Retry-After', '')
+                if re.fullmatch(r'\d{1,6}', retry_after):
+                    details['retry_after_seconds'] = int(retry_after)
+                details['http_status'] = status
+                details['operation'] = method + ' ' + re.sub(
+                    r'/[a-f0-9]{32,64}(?=/|$)', '/{id}', url.removeprefix(BASE))
             response.close()
             if submission and (status < 400 or status >= 500 or status == 408):
                 raise VideoError('submission_unknown', 'Gimmeclip did not confirm submission. Check provider history.')
             code = {401: 'invalid_provider_key', 402: 'payment_required', 403: 'provider_forbidden',
-                    429: 'quota_exceeded'}.get(status, 'provider_rejected')
+                    429: 'provider_throttled'}.get(status, 'provider_rejected')
+            if status == 429:
+                provider_code = details.get('code')
+                if provider_code in ('rate_limited', 'quota_exceeded'):
+                    code = provider_code
+                message = {'rate_limited': 'Gimmeclip minute request limit reached.',
+                           'quota_exceeded': 'Gimmeclip daily quota exhausted.'}.get(
+                               code, 'Gimmeclip limited this request (HTTP 429); limit type was not provided.')
+                if details.get('message'):
+                    message += ' ' + details['message']
+                if 'retry_after_seconds' in details:
+                    message += f" Retry after {details['retry_after_seconds']} seconds."
+                raise VideoError(code, message[:300], True, details=details)
             raise VideoError(code, f'Gimmeclip returned HTTP {status}.',
                              status == 429 or (not submission and status >= 500))
         return response

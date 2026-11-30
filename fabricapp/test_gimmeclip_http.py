@@ -58,6 +58,8 @@ class GimmeclipHTTPTests(TestCase):
                 else:
                     code, body = 501, {'error': 'Endpoint not modeled'}
                 self.send_response(code)
+                for name, value in cls.reply_headers.items():
+                    self.send_header(name, value)
                 if code == 302:
                     self.send_header('Location', 'https://evil.example/steal')
                 self.end_headers()
@@ -79,6 +81,7 @@ class GimmeclipHTTPTests(TestCase):
         super().setUp()
         self.__class__.calls = []
         self.__class__.submit_reply = (202, {'id': 'b' * 64})
+        self.__class__.reply_headers = {}
         self.__class__.poll_reply = (200, {'state': 'done', 'clip': {'id': 'c' * 64}, 'aiClip': 'd' * 64})
         self.__class__.video_payload = self.stable_video
         self.session = requests.Session()
@@ -299,9 +302,36 @@ class GimmeclipHTTPTests(TestCase):
         self.__class__.submit_reply = (429, {'error': 'quota'})
         with self.assertRaises(VideoError) as error:
             GimmeclipClient().submit(PHOTO, PROFILES['shirt'])
-        self.assertEqual(error.exception.code, 'quota_exceeded')
+        self.assertEqual(error.exception.code, 'provider_throttled')
         self.assertTrue(error.exception.retryable)
         self.assertEqual(len(self.calls), 1)
+
+    def test_429_preserves_provider_limit_type_and_retry_delay_without_exposing_secrets(self):
+        for code in ('rate_limited', 'quota_exceeded'):
+            with self.subTest(code=code):
+                self.__class__.submit_reply = (429, {'code': code,
+                    'detail': 'Limit reached for fake-gimme-key gc_privatekey https://private.example/key'})
+                self.__class__.reply_headers = {'Retry-After': '3600'}
+                before = len(self.calls)
+                with self.assertRaises(VideoError) as caught:
+                    GimmeclipClient().submit(PHOTO, PROFILES['shirt'])
+                error = caught.exception
+                self.assertEqual(error.code, code)
+                self.assertEqual(error.details['retry_after_seconds'], 3600)
+                self.assertEqual(error.details['operation'], 'POST /api/v0/edits')
+                self.assertIn('Retry after 3600 seconds', str(error))
+                for secret in ('fake-gimme-key', 'gc_privatekey', 'private.example'):
+                    self.assertNotIn(secret, str(error) + json.dumps(error.details))
+                self.assertEqual(len(self.calls), before + 1)
+
+    def test_unstructured_429_does_not_claim_daily_quota_exhaustion(self):
+        self.__class__.submit_reply = (429, b'<html>rate limit</html>')
+        self.__class__.reply_headers = {'Retry-After': 'invalid'}
+        with self.assertRaises(VideoError) as caught:
+            GimmeclipClient().submit(PHOTO, PROFILES['shirt'])
+        self.assertEqual(caught.exception.code, 'provider_throttled')
+        self.assertNotIn('retry_after_seconds', caught.exception.details)
+        self.assertNotIn('<html>', str(caught.exception))
 
     def test_untrusted_paths_never_receive_a_request(self):
         for kind, url in [('job', 'https://evil.example/status'),
