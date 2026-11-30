@@ -40,10 +40,10 @@ class VideoRegistryTests(SimpleTestCase):
         self.assertEqual([s.id for s in kurta.all_styles], ['kurta_commercial'])
         self.assertNotEqual(kurta.resolve().prompt, shirt.resolve('mirror_check').prompt)
         self.assertNotEqual(kurta.resolve().prompt, shirt.resolve('shirt_commercial').prompt)
-        for phrase in ('Uncut; no turns/back view/dissolve', 'Chest faces lens',
-                       '0-3s show whole kurta', 'lightly adjust sleeve once',
-                       '3-5s gently pull camera out to full body', '5-8s TWO slow forward steps',
-                       'camera retreats, head/feet/floor visible',
+        for phrase in ('continuous FRONT view', 'face, chest and buttons face lens throughout',
+                       '0-3s adjust sleeve once', 'whole kurta visible',
+                       '3-5s widen to head-to-toe', '5-8s TWO slow steps TOWARD lens',
+                       'camera retreats', 'Feet/floor visible',
                        'fabric colour/print scale/texture/details'):
             self.assertIn(phrase, kurta.resolve().prompt)
         self.assertNotIn('30deg', kurta.resolve().prompt)
