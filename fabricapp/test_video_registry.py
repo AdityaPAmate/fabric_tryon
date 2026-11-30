@@ -27,7 +27,7 @@ class VideoRegistryTests(SimpleTestCase):
                     self.assertEqual(profile['garment_type'], garment)
                     self.assertLessEqual(len(profile['prompt']), 300)
                     if garment != 'shirt':
-                        self.assertEqual(profile['renderer'], 'kurta_details' if garment == 'kurta' else 'passthrough')
+                        self.assertEqual(profile['renderer'], 'passthrough')
                         self.assertNotIn('source_collar_opening', profile)
                 profiles.append(definition.resolve().prompt)
         self.assertEqual(len(set(profiles)), 6)
@@ -40,10 +40,10 @@ class VideoRegistryTests(SimpleTestCase):
         self.assertEqual([s.id for s in kurta.all_styles], ['kurta_commercial'])
         self.assertNotEqual(kurta.resolve().prompt, shirt.resolve('mirror_check').prompt)
         self.assertNotEqual(kurta.resolve().prompt, shirt.resolve('shirt_commercial').prompt)
-        for phrase in ('Uncut; no dissolve, turns or back view', 'Chest faces lens throughout',
-                       '0-2s lightly adjust sleeve once', '2-3.5s rest hands',
-                       '3.5-8s TWO slow forward steps; only camera retreats',
-                       'head, feet and floor margin visible',
+        for phrase in ('Uncut; no turns/back view/dissolve', 'Chest faces lens',
+                       '0-3s show whole kurta', 'lightly adjust sleeve once',
+                       '3-5s gently pull camera out to full body', '5-8s TWO slow forward steps',
+                       'camera retreats, head/feet/floor visible',
                        'fabric colour/print scale/texture/details'):
             self.assertIn(phrase, kurta.resolve().prompt)
         self.assertNotIn('30deg', kurta.resolve().prompt)
@@ -52,9 +52,9 @@ class VideoRegistryTests(SimpleTestCase):
         with self.assertRaises(ValueError):
             kurta.resolve('walking')
         saved = select_profile({'garment_type': 'kurta'})
-        self.assertTrue(saved['multi_shot'])
+        self.assertNotIn('multi_shot', saved)
         self.assertEqual(saved['camera_motion'], 'zoom_out')
-        self.assertEqual(saved['renderer'], 'kurta_details')
+        self.assertEqual(saved['renderer'], 'passthrough')
         self.assertNotIn('source_collar_opening', saved)
         changed = replace(shirt, styles=(replace(shirt.styles[0], prompt='A different shirt action'), shirt.styles[1]))
         with patch('fabricapp.video.garments.shirt.DEFINITION', changed):
@@ -85,13 +85,17 @@ class VideoRegistryTests(SimpleTestCase):
         self.assertEqual(saved, select_profile({'garment_type': 'shirt'}))
 
     def test_non_shirt_render_never_needs_a_face_or_ffmpeg(self):
-        profile = select_profile({'garment_type': 'pant'})
-        with patch('fabricapp.video.collar.prepare_collar') as crop, \
-             patch('fabricapp.video.collar.ffmpeg_path') as ffmpeg:
-            preflight(profile, b'no face is needed')
-            self.assertEqual(render(profile, 'raw.mp4', None, '/tmp'), ('raw.mp4', None))
-        crop.assert_not_called()
-        ffmpeg.assert_not_called()
+        for garment in ('pant', 'kurta'):
+            profile = select_profile({'garment_type': garment})
+            with self.subTest(garment=garment), \
+                 patch('fabricapp.video.collar.prepare_collar') as crop, \
+                 patch('fabricapp.video.collar.ffmpeg_path') as ffmpeg, \
+                 patch('fabricapp.video.kurta_details.render') as details:
+                preflight(profile, b'no face is needed')
+                self.assertEqual(render(profile, 'raw.mp4', None, '/tmp'), ('raw.mp4', None))
+            crop.assert_not_called()
+            ffmpeg.assert_not_called()
+            details.assert_not_called()
 
     def test_options_are_public_metadata_without_provider_calls(self):
         with patch('fabricapp.video.service.GimmeclipClient') as provider:

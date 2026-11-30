@@ -3,6 +3,7 @@ from django.test import SimpleTestCase
 from fabricapp.video.errors import VideoError
 from fabricapp.video.storage import validate_download_url, store_video
 from fabricapp.test_video_continuity import animation_bytes
+from fabricapp.video.registry import select_profile
 
 VIDEO = 'https://gimmeclip.com/api/v0/clips/' + 'c' * 64 + '/file'
 
@@ -49,8 +50,8 @@ class VideoStorageTests(SimpleTestCase):
         self.assertEqual(result['url'], 'https://cdn.example/review.mp4')
         self.assertEqual(seen, [payload])
 
-    def test_zoom_out_plan_preserves_clip_bytes_and_reports_check_as_not_applicable(self):
-        payload = animation_bytes('saturation')
+    def test_kurta_walk_uploads_original_clip_without_crops_or_reencoding(self):
+        payload = animation_bytes('saturation', seconds=8, size=(720, 960))
         seen = []
         with patch('fabricapp.video.storage.GimmeclipClient') as client, \
              patch('fabricapp.video.storage.cloudinary.uploader.upload') as upload:
@@ -59,10 +60,11 @@ class VideoStorageTests(SimpleTestCase):
                 seen.append(content.read())
                 return {'secure_url': 'https://cdn.example/catwalk.mp4'}
             upload.side_effect = store
-            result = store_video(VIDEO, 'catwalk-job', profile={'camera_motion': 'zoom_out'})
+            result = store_video(VIDEO, 'catwalk-job', profile=select_profile({'garment_type': 'kurta'}))
         self.assertEqual(result['continuity']['status'], 'not_applicable')
         self.assertEqual(result['continuity']['reason'], 'camera_motion')
         self.assertEqual(seen, [payload])
+        self.assertNotIn('composition', result)
 
     def test_html_output_is_not_uploaded(self):
         with patch('fabricapp.video.storage.GimmeclipClient') as client, \

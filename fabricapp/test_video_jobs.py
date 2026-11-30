@@ -406,7 +406,7 @@ class VideoJobTests(TestCase):
             self.assertEqual(data[key],value)
         self.assertEqual(data['options'],{'draft_mode':False,'fabric_crop_box':[0,0,32,64]})
         self.assertEqual(provider.return_value.submit.call_args.args[1],profile)
-        prepare.assert_called_once_with(profile, image_bytes())
+        prepare.assert_not_called()  # Native kurta delivery needs no detail crops.
         self.assertEqual(job.status,'completed')
 
     def test_legacy_motion_choices_do_not_override_the_fixed_mirror_flow(self):

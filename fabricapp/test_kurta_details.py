@@ -9,7 +9,6 @@ from PIL import Image
 
 from fabricapp.video import kurta_details
 from fabricapp.video.errors import VideoError
-from fabricapp.video.registry import select_profile
 from fabricapp.video.rendering import preflight, renderer_name
 
 
@@ -30,8 +29,9 @@ class KurtaDetailsTests(SimpleTestCase):
                 self.assertLessEqual(y + h, image.height)
         self.assertEqual(image.tobytes(), original)
 
-    def test_preflight_checks_face_and_ffmpeg_before_provider_submission(self):
-        profile = select_profile({'garment_type': 'kurta'})
+    def test_saved_detail_job_still_checks_face_and_ffmpeg_before_provider_submission(self):
+        profile = {'garment_type': 'kurta', 'renderer': 'kurta_details',
+                   'version': 'fabric-gimme-kurta-commercial-v7', 'multi_shot': True}
         self.assertEqual(renderer_name(profile), 'kurta_details')
         with patch('fabricapp.video.kurta_details.find_face', side_effect=VideoError('collar_not_found', 'No face')), \
              patch('fabricapp.video.kurta_details.ffmpeg_path') as executable:
