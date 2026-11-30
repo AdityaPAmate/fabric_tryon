@@ -50,24 +50,29 @@ class CollarCropTests(SimpleTestCase):
 @skipUnless(which('ffmpeg'), 'FFmpeg is installed by the production Dockerfile')
 class CollarRenderTests(SimpleTestCase):
     def test_eight_second_video_starts_with_real_collar_pan_then_provider_motion(self):
+        for size in ((96, 128), (720, 960)):
+            with self.subTest(provider_size=size):
+                self.check_collar_render(size)
+
+    def check_collar_render(self, size):
         import cv2
         with tempfile.TemporaryDirectory() as directory:
             provider = Path(directory) / 'provider.mp4'
-            raw = animation_bytes(seconds=8)
+            raw = animation_bytes(seconds=8, size=size)
             provider.write_bytes(raw)
             with patch('fabricapp.video.collar.find_face', return_value=(160, 60, 80, 90)):
                 output, metadata = render_commercial(provider, source_bytes(), directory)
             self.assertEqual(hashlib.sha256(provider.read_bytes()).digest(), hashlib.sha256(raw).digest())
             cap = cv2.VideoCapture(str(output))
             try:
-                self.assertEqual((cap.get(3), cap.get(4)), (540, 960))
+                self.assertEqual((cap.get(3), cap.get(4)), size)
                 self.assertAlmostEqual(cap.get(7) / cap.get(5), 8, delta=.06)
                 samples = []
                 for seconds in (.1, 1.8, 2.5):
                     cap.set(cv2.CAP_PROP_POS_MSEC, seconds * 1000)
                     ok, frame = cap.read()
                     self.assertTrue(ok)
-                    samples.append(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)[480, 270].astype(int))
+                    samples.append(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)[size[1] // 2, size[0] // 2].astype(int))
                 # The opening is the source's green/gold collar, moving right
                 # through the x gradient; the provider's centre is dark blue.
                 self.assertGreater(samples[0][1], 150)

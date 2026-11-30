@@ -9,7 +9,7 @@ from PIL import Image, ImageOps
 from .errors import VideoError
 
 MODEL = Path(__file__).parent / 'assets' / 'face_detection_yunet_2026may.onnx'
-WIDTH, HEIGHT, FPS = 540, 960, 24
+FPS = 24
 
 
 def ffmpeg_path():
@@ -66,16 +66,20 @@ def render_commercial(provider_path, image_bytes, directory):
     try:
         fps = cap.get(cv2.CAP_PROP_FPS)
         duration = cap.get(cv2.CAP_PROP_FRAME_COUNT) / fps if fps else 0
+        width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     finally:
         cap.release()
-    if not 7.8 <= duration <= 9:
+    if not 7.8 <= duration <= 9 or width < 2 or height < 2:
         raise VideoError('invalid_video', 'Commercial motion must be an approximately eight-second clip.', True)
     image, view_width, bounds = prepare_collar(image_bytes)
     directory = Path(directory)
     source_path, output_path = directory / 'collar.png', directory / 'commercial.mp4'
     image.save(source_path, 'PNG')
-    fit = (f'scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=decrease:force_divisible_by=2,'
-           f'pad={WIDTH}:{HEIGHT}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={FPS},format=yuv420p')
+    # Match the provider canvas instead of forcing every video down to 540px.
+    # Even dimensions are required by H.264; keep the existing framing/padding.
+    width, height = width // 2 * 2, height // 2 * 2
+    fit = (f'scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos,'
+           f'pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={FPS},format=yuv420p')
     filters = (
         f'[0:v]trim=duration=2,setpts=PTS-STARTPTS,'
         f'crop={view_width}:{image.height}:x=(iw-ow)*t/2:y=0,{fit}[collar];'
@@ -94,6 +98,6 @@ def render_commercial(provider_path, image_bytes, directory):
     except (subprocess.SubprocessError, OSError):
         raise VideoError('video_composition_failed',
                          'The collar opening could not be joined. Retry reuses the saved image and video.', True)
-    return output_path, {'version': 'source-collar-pan-v1', 'opening_seconds': 2,
+    return output_path, {'version': 'source-collar-pan-v2', 'opening_seconds': 2,
                          'provider_start_seconds': 2, 'collar_box': list(bounds),
                          'source_crop_size': list(image.size)}

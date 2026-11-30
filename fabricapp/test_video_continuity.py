@@ -5,13 +5,13 @@ from fabricapp.video.continuity import check_continuity
 from fabricapp.video.errors import VideoError
 
 
-def animation_bytes(change=None, letterbox=True, *, seconds=2):
+def animation_bytes(change=None, letterbox=True, *, seconds=2, size=(96, 128)):
     """Real MP4 fixture: central subject motion, optionally a peripheral change."""
     import cv2
     import numpy as np
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / 'sample.mp4'
-        writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*'mp4v'), 24, (96, 128))
+        writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*'mp4v'), 24, size)
         if not writer.isOpened():
             raise RuntimeError('MP4 test encoder unavailable')
         try:
@@ -34,7 +34,7 @@ def animation_bytes(change=None, letterbox=True, *, seconds=2):
                 if letterbox:
                     frame[:8] = 0
                     frame[-8:] = 0
-                writer.write(frame)
+                writer.write(cv2.resize(frame, size))
         finally:
             writer.release()
         return path.read_bytes()
