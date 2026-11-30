@@ -94,7 +94,9 @@ def render(provider_path, image_bytes, directory):
         f'[a]trim=start=0:end=2,setpts=PTS-STARTPTS,{crop(sleeve)},{fit}[sleeve];'
         f'[b]trim=start=2:end=3.5,setpts=PTS-STARTPTS,{crop(neckline)},{fit}[neck];'
         f'[c]trim=start=3.5:end=8,setpts=PTS-STARTPTS,'
-        f"zoompan=z='max(1,1.5-0.5*on/71)':x='iw/2-iw/zoom/2':y=0:"
+        # Reveal the complete frame within one second, then retain it for the
+        # walking steps. Work from native pixels rather than a resized preview.
+        f"zoompan=z='max(1,1.25-0.25*on/23)':x='iw/2-iw/zoom/2':y=0:"
         f'd=1:s={output_width}x{output_height}:fps={FPS},setsar=1,format=yuv420p[walk];'
         '[sleeve][neck][walk]concat=n=3:v=1:a=0[out]'
     )
@@ -109,6 +111,6 @@ def render(provider_path, image_bytes, directory):
     except (subprocess.SubprocessError, OSError) as exc:
         raise VideoError('video_composition_failed',
                          'Kurta detail views could not be assembled. Retry reuses the saved clip.', True) from exc
-    return output, {'version': 'kurta-details-v2', 'sleeve_seconds': 2, 'neckline_seconds': 1.5,
+    return output, {'version': 'kurta-details-v3', 'sleeve_seconds': 2, 'neckline_seconds': 1.5,
                     'walk_start_seconds': 3.5, 'sleeve_box': list(sleeve),
                     'neckline_box': list(neckline), 'content_box': list(active)}

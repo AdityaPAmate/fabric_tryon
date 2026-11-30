@@ -68,6 +68,8 @@ class KurtaDetailsTests(SimpleTestCase):
                     frame[150:280, 20:95] = (20, 20, 230)  # red sleeve region
                     frame[90:155, 95:170] = (230, 20, 20)  # blue neckline region
                     frame[290:305, 100+index%10:110+index%10] = 230
+                    frame[5:15, 110:130] = 230  # head boundary
+                    frame[310:318, 110:130] = 230  # feet/floor boundary
                     writer.write(cv2.resize(frame, (width, height)))
             finally:
                 writer.release()
@@ -90,5 +92,13 @@ class KurtaDetailsTests(SimpleTestCase):
                 self.assertGreater(samples[0][2], samples[0][0] + 100)
                 self.assertGreater(samples[1][0], samples[1][2] + 100)
                 self.assertGreater(samples[2][1], samples[2][0] + 80)
+                # Once zoom-out finishes, preserve both frame boundaries while
+                # walking; a lingering zoom would cut off the feet marker.
+                for second in (4.6, 6, 7.8):
+                    capture.set(cv2.CAP_PROP_POS_MSEC, second * 1000)
+                    ok, frame = capture.read()
+                    self.assertTrue(ok)
+                    for region in (frame[:round(20 * ratio)], frame[-round(12 * ratio):]):
+                        self.assertTrue((region.min(axis=2) > 190).any())
             finally:
                 capture.release()
