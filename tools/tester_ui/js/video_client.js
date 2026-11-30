@@ -24,15 +24,17 @@
     return url.href;
   }
 
-  async function createVideoJob(endpointUrl, formData, signal) {
+  async function createVideoJob(endpointUrl, formData, signal, onTiming) {
 
     const response = await fetch(endpointUrl, {
       method: 'POST',
       body: formData,
       signal
     });
+    onTiming?.('post_headers_received', {http_status: response.status});
 
     const data = await response.json().catch(() => ({}));
+    onTiming?.('post_body_received', {http_status: response.status});
     if (response.status === 200 || response.status === 202) {
       return data;
     }

@@ -42,6 +42,16 @@ class VideoJobTests(TestCase):
         self.assertEqual(response.status_code, 202, response.content)
         return VideoJob.objects.get(pk=response.json()['job_id'])
 
+    def test_video_request_logs_link_receipt_validation_and_response_to_job(self):
+        with self.assertLogs('fabricapp.video.views', level='INFO') as captured:
+            response = self.create()
+        self.assertEqual(response.status_code, 202)
+        messages = '\n'.join(captured.output)
+        for phase in ('received', 'validated', 'queued', 'response'):
+            self.assertIn(f'Video request {phase}:', messages)
+        self.assertIn('job=' + response.json()['job_id'], messages)
+        self.assertNotIn('test-gimmeclip-key', messages)
+
     def test_create_only_queues_and_persists_inputs(self):
         with patch('fabricapp.video.service.generate_image') as generate:
             job = self.job()

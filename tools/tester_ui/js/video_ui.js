@@ -21,6 +21,16 @@ function createVideoUI(h) {
   let current = null;
   let image = null;
   let stageInterval = null;
+  let requestTiming = null;
+
+  function noteTiming(phase, details = {}) {
+    if (!requestTiming) return;
+    requestTiming.events.push({phase,
+      elapsed_ms: Math.round(performance.now() - requestTiming.start), ...details});
+    // Local diagnostics only: no photos, credentials or extra API response fields.
+    try { localStorage.setItem('fabric-video-request-timing', JSON.stringify(requestTiming)); } catch {}
+    console.info('[Fabric video timing]', requestTiming.events.at(-1));
+  }
   const labels = {queued:'Queued', image_generating:'Preparing try-on image',
     video_submitting:'Submitting video', video_generating:'Generating video',
     video_storing:'Saving video', completed:'Video ready', failed:'Video failed'};
@@ -161,8 +171,10 @@ function createVideoUI(h) {
   }
 
   async function finish(job, context = {}) {
+    if (requestTiming?.job_id === job.job_id) noteTiming('display_started');
     update(job);
     const duration = h.timer.stop();
+    if (requestTiming?.job_id === job.job_id) noteTiming('display_finished', {request_duration_ms:duration});
     const record = {...context, request:context.request || {generation_mode:'video',garment_type:job.garment_type || 'garment'},
       output:job.image || null, video:job.video || null, video_job:job,
       request_duration_ms:duration, generation_error:job.error?.message || null};
@@ -259,11 +271,27 @@ function createVideoUI(h) {
     stop:stopClock,
     currentJob:()=>current,
     async generate(apiUrl,payload,signal,context) {
+      requestTiming = {started_at: new Date().toISOString(), start: performance.now(), events: []};
+      noteTiming('options_started');
       const garment = payload.get('garment_type') || garmentChoice.value;
       const selectedMotion = await checkMotionSupport(apiUrl,garment,signal);
+      noteTiming('options_finished');
       payload.set('garment_type',garment);
       payload.set('video_motion',selectedMotion);
-      const job = await VideoClient.createVideoJob(apiUrl,payload,signal);
+      noteTiming('post_started');
+      const job = await VideoClient.createVideoJob(apiUrl,payload,signal,noteTiming);
+      requestTiming.job_id = job.job_id;
+      noteTiming('job_response_received', {job_id: job.job_id, status: job.status});
+      try {
+        const url = new URL(apiUrl, h.api.value).href;
+        const entry = performance.getEntriesByName?.(url, 'resource')
+          .filter(item=>item.initiatorType === 'fetch' && item.startTime >= requestTiming.start).at(-1);
+        if (entry) noteTiming('post_network_timing', {
+          network_duration_ms: Math.round(entry.duration),
+          response_end_elapsed_ms: Math.round(entry.responseEnd - requestTiming.start),
+          after_response_ms: Math.round(Math.max(0, performance.now() - entry.responseEnd))
+        });
+      } catch {} // Browser timing support must never prevent video delivery.
       return poll(job,signal,{...context,request:{...context?.request,garment_type:garment,video_motion:selectedMotion}});
     }
   };

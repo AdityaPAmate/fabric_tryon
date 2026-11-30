@@ -1,4 +1,6 @@
+import logging
 import time
+from uuid import uuid4
 from django.conf import settings
 from django.http import Http404
 from rest_framework import serializers, status
@@ -14,6 +16,7 @@ from .registry import get_definition, DefinitionUnavailable
 
 
 MAX_WAIT_SECONDS = 1800
+logger = logging.getLogger(__name__)
 
 
 def video_response(job, wait):
@@ -59,13 +62,25 @@ class GenerateTryOnVideoView(VideoView):
     parser_classes = [MultiPartParser]
 
     def post(self, request):
+        started = time.monotonic()
+        trace = uuid4().hex
+        # Log before reading multipart data so slow uploads/parsing are visible.
+        logger.info('Video request received: trace=%s path=%s cf_ray=%s',
+                    trace, request.path, request.headers.get('CF-Ray', 'absent'))
         if not settings.GIMMECLIP_API_KEY:
             raise VideoNotConfigured()
         serializer = self.serializer_class(data=request.data)
         serializer.is_valid(raise_exception=True)
+        logger.info('Video request validated: trace=%s elapsed_seconds=%.3f',
+                    trace, time.monotonic() - started)
         wait = serializer.validated_data.pop('wait')
         job = create_job(serializer.validated_data)
-        return video_response(job, wait)
+        logger.info('Video request queued: trace=%s job=%s elapsed_seconds=%.3f wait=%s',
+                    trace, job.pk, time.monotonic() - started, wait)
+        response = video_response(job, wait)
+        logger.info('Video request response: trace=%s job=%s elapsed_seconds=%.3f status=%s',
+                    trace, job.pk, time.monotonic() - started, response.status_code)
+        return response
 
 
 class AnimateImageView(GenerateTryOnVideoView):

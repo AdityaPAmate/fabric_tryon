@@ -54,6 +54,14 @@ test('one POST returns final image and video without any status GET',async()=>{
   assert.deepEqual(calls.map(c=>c.method),['POST']);
 });
 
+test('timing callback distinguishes response headers from parsed body without extra requests',async()=>{
+  reset();postStatus=200;const seen=[];
+  await client.createVideoJob(origin+'/api/generate-tryon-video/',new FormData(),undefined,
+    (phase,details)=>seen.push([phase,details.http_status]));
+  assert.deepEqual(seen,[['post_headers_received',200],['post_body_received',200]]);
+  assert.deepEqual(calls.map(c=>c.method),['POST']);
+});
+
 test('one POST preserves a generation failure and the generated image',async()=>{
   reset();postStatus=200;states=['failed'];
   const result=await client.createVideoJob(origin+'/api/generate-tryon-video/',new FormData());

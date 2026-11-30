@@ -4,8 +4,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function fixture(job, {walkingSupported=true,commercialSupported=true} = {}) {
+function fixture(job, {walkingSupported=true,commercialSupported=true,timing=null} = {}) {
   const elements = new Map(), messages = [], calls = [];
+  const stored = new Map();
+  let now = 0;
   let polls = 0;
   function el(id) {
     if (!elements.has(id)) {
@@ -18,30 +20,63 @@ function fixture(job, {walkingSupported=true,commercialSupported=true} = {}) {
     return elements.get(id);
   }
   const helpers = {api:{value:'https://example.com/api/replace-fabric/',addEventListener(){}},mode:{value:'video'},
-    status:{textContent:''},timer:{start(){},stop(){return 1000;}},feedback:el('feedback'),
+    status:{textContent:''},timer:{start(){},stop(){return timing ? now : 1000;}},feedback:el('feedback'),
     save:async()=>({}),displayOutput(){},setRecord(){},showError:m=>messages.push(m),
     clearError:()=>{messages.length=0;},form:{elements:[]},cancel:el('cancel'),
     isBusy:()=>false,setController(){},refreshMode(){},getRecord:()=>({})};
   const client = {resolveBaseUrl:()=> 'https://example.com',
-    createVideoJob:async(endpoint,payload)=>{calls.push(['create',payload.get('video_motion')]);return job;},
+    createVideoJob:async(endpoint,payload,signal,onTiming)=>{
+      calls.push(['create',payload.get('video_motion')]);
+      if (timing) now += timing.postMs;
+      onTiming?.('post_headers_received',{http_status:200});
+      onTiming?.('post_body_received',{http_status:200});
+      return job;
+    },
     getVideoJob:async()=>job,
     retryVideoJob:async()=>{calls.push('retry');return {job_id:job.job_id,status:'queued'};},
     pollJobUntilFinished:async()=>{polls++;return {...job,status:'completed',error:null,
       video:{url:'https://cdn.example/recovered.mp4',continuity:{status:'review_required'}}};}};
   const context = vm.createContext({document:{getElementById:el,createElement:()=>({})},VideoClient:client,FormData,URL,
-    fetch:async url=>({ok:true,json:async()=>({garment_type:new URL(url).searchParams.get('garment_type'),
+    fetch:async url=>{if(timing) now += timing.optionsMs; return {ok:true,json:async()=>({garment_type:new URL(url).searchParams.get('garment_type'),
       default_style:new URL(url).searchParams.get('garment_type')==='saree'&&walkingSupported?'walking':'mirror_check',source_hint:'Source framing',
       styles:['mirror_check',...(walkingSupported?['walking']:[]),...(commercialSupported&&new URL(url).searchParams.get('garment_type')==='shirt'?['shirt_commercial']:[])]
-        .map(id=>({id,label:id,help:id}))}),blob:async()=>new Blob(['photo'],{type:'image/png'})}),
-    localStorage:{getItem:()=>null,setItem(){}},performance,AbortController,setInterval,clearInterval});
+        .map(id=>({id,label:id,help:id}))}),blob:async()=>new Blob(['photo'],{type:'image/png'})};},
+    localStorage:{getItem:()=>null,setItem:(key,value)=>stored.set(key,value)},
+    performance:timing ? {now:()=>now,getEntriesByName:()=>timing.networkMs == null ? [] : [{
+      initiatorType:'fetch',startTime:timing.optionsMs,
+      responseEnd:timing.optionsMs + timing.networkMs,duration:timing.networkMs
+    }]} : performance,AbortController,setInterval,clearInterval});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/video_ui.js'),'utf8'),context);
   const ui=context.createVideoUI(helpers);
   el('video-garment-type').value='shirt';
   el('garment-source').value='fabric';
   el('garment-type').value='shirt';
   el('video-job-id').value=job.job_id;
-  return {ui,el,messages,calls,helpers,pollCount:()=>polls};
+  return {ui,el,messages,calls,helpers,pollCount:()=>polls,
+    timing:()=>JSON.parse(stored.get('fabric-video-request-timing'))};
 }
+
+test('diagnostics distinguish options delay from the video POST without changing total time',async()=>{
+  const f=fixture(completed('not_applicable'),{timing:{optionsMs:115000,postMs:104000}});
+  await f.ui.generate('',new FormData(),null,{});
+  const trace=f.timing();
+  assert.equal(trace.job_id,id);
+  const phase=name=>trace.events.find(e=>e.phase===name);
+  assert.equal(phase('options_finished').elapsed_ms,115000);
+  assert.equal(phase('post_started').elapsed_ms,115000);
+  assert.equal(phase('post_headers_received').elapsed_ms,219000);
+  assert.equal(phase('display_finished').request_duration_ms,219000);
+  assert.equal(f.pollCount(),0);
+  assert.deepEqual(f.calls,[['create','mirror_check']]);
+});
+
+test('browser network completion can be distinguished from delayed UI processing',async()=>{
+  const f=fixture(completed('not_applicable'),{timing:{optionsMs:0,postMs:219000,networkMs:104000}});
+  await f.ui.generate('',new FormData(),null,{});
+  const event=f.timing().events.find(e=>e.phase==='post_network_timing');
+  assert.equal(event.network_duration_ms,104000);
+  assert.equal(event.after_response_ms,115000);
+});
 
 const id='11111111-1111-4111-8111-111111111111';
 function completed(status) {
