@@ -40,13 +40,14 @@ class VideoRegistryTests(SimpleTestCase):
         self.assertEqual([s.id for s in kurta.all_styles], ['kurta_commercial'])
         self.assertNotEqual(kurta.resolve().prompt, shirt.resolve('mirror_check').prompt)
         self.assertNotEqual(kurta.resolve().prompt, shirt.resolve('shirt_commercial').prompt)
-        for phrase in ('0-2s face lens', 'lightly straighten one sleeve edge once',
-                       '2-3.5s rest hands', '3.5-8s TWO slow small forward steps',
-                       'Always face lens', 'head, both feet and floor margin visible throughout',
-                       'Exact source fabric colour/print scale/texture/details'):
+        for phrase in ('Uncut; no dissolve, turns or back view', 'Chest faces lens throughout',
+                       '0-2s lightly adjust sleeve once', '2-3.5s rest hands',
+                       '3.5-8s TWO slow forward steps; only camera retreats',
+                       'head, feet and floor margin visible',
+                       'fabric colour/print scale/texture/details'):
             self.assertIn(phrase, kurta.resolve().prompt)
         self.assertNotIn('30deg', kurta.resolve().prompt)
-        self.assertNotRegex(kurta.resolve().prompt.lower(), r'\b(turn|rotation|spin|back)\b')
+        self.assertNotRegex(kurta.resolve().prompt.lower(), r'\b(show the back|reverse to front|spin|rotation)\b')
         self.assertEqual(kurta.resolve().seconds, 8)
         with self.assertRaises(ValueError):
             kurta.resolve('walking')
