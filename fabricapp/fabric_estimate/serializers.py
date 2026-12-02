@@ -27,7 +27,7 @@ class FabricEstimateSerializer(serializers.Serializer):
     )
     fabric_width_inches = FiniteFloatField(min_value=36, max_value=60)
     body_type = serializers.ChoiceField(
-        choices=tuple(BODY_PROFILES) + tuple(BODY_ALIASES), default="regular",
+        choices=BODY_PROFILES + tuple(BODY_ALIASES), default="regular",
     )
     broad_shoulders = serializers.BooleanField(default=False)
     garment_type = serializers.ChoiceField(choices=SUPPORTED_GARMENTS)
@@ -35,6 +35,12 @@ class FabricEstimateSerializer(serializers.Serializer):
         choices=SUPPORTED_KURTA_STYLES, required=False,
     )
     sleeve = serializers.ChoiceField(choices=("full", "half"), required=False)
+    garment_length_cm = FiniteFloatField(required=False, allow_null=True, min_value=20, max_value=160)
+    sleeve_length_cm = FiniteFloatField(required=False, allow_null=True, min_value=10, max_value=100)
+    fabric_pattern = serializers.ChoiceField(
+        choices=("unspecified", "plain", "patterned"), default="unspecified",
+    )
+    pre_shrunk = serializers.BooleanField(default=False)
 
     def to_internal_value(self, data):
         if not isinstance(data, Mapping):
@@ -58,5 +64,7 @@ class FabricEstimateSerializer(serializers.Serializer):
             data.setdefault("garment_style", "plain")
         if garment != "pant":
             data.setdefault("sleeve", "full")
+        if data.get("garment_length_cm") is not None and data["garment_length_cm"] >= data["height_cm"]:
+            raise serializers.ValidationError({"garment_length_cm": "Check units: garment length must be below body height."})
         data["body_type"] = BODY_ALIASES.get(data["body_type"], data["body_type"])
         return data

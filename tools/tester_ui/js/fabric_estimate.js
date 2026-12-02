@@ -18,8 +18,12 @@
       garment_type: values.garment,
       body_type: values.body,
       broad_shoulders: Boolean(values.broad),
+      fabric_pattern: values.pattern || 'unspecified',
+      pre_shrunk: Boolean(values.preShrunk),
     };
     if (values.chest !== '' && values.chest != null) result.chest_inches = Number(values.chest);
+    if (values.length !== '' && values.length != null) result.garment_length_cm = Number(values.length);
+    if (values.sleeveLength !== '' && values.sleeveLength != null) result.sleeve_length_cm = Number(values.sleeveLength);
     if (values.garment === 'kurta') result.garment_style = values.style;
     if (values.garment !== 'pant') result.sleeve = values.sleeve;
     return result;
@@ -51,6 +55,7 @@
     function refresh() {
       el('estimate-style-field').hidden = garment.value !== 'kurta';
       el('estimate-sleeve-field').hidden = garment.value === 'pant';
+      el('estimate-sleeve-length-field').hidden = garment.value === 'pant';
       const custom = chestPreset.value === 'custom';
       el('estimate-chest-custom-field').hidden = !custom;
       el('estimate-chest-custom').disabled = !custom;
@@ -77,22 +82,37 @@
           sleeve: el('estimate-sleeve').value,
           body: form.querySelector('[name="estimate-body"]:checked').value,
           broad: el('estimate-broad').checked,
+          length: el('estimate-length').value,
+          sleeveLength: garment.value === 'pant' ? '' : el('estimate-sleeve-length').value,
+          pattern: el('estimate-pattern').value, preShrunk: el('estimate-pre-shrunk').checked,
         });
         if (revision !== submittedRevision) {
           status.textContent = 'Values changed. Calculate again for the updated measurements.';
           return;
         }
-        const range = data.estimated_fabric;
-        el('estimate-quantity').textContent = `${range.min_metres.toFixed(2)}–${range.max_metres.toFixed(2)} metres`;
-        el('estimate-summary').textContent = `Rough estimate · ${data.fabric_width_inches} inch fabric · chest ${data.chest_source}`;
+        if (data.status !== 'estimated' || !data.estimated_fabric) {
+          const names = {chest_inches:'chest',garment_length_cm:'garment length',sleeve_length_cm:'sleeve length'};
+          status.textContent = data.message + (data.missing_fields?.length
+            ? ' Needed: ' + data.missing_fields.map(key => names[key] || key).join(', ') + '.' : '');
+          return;
+        }
+        el('estimate-quantity').textContent = `${data.estimated_fabric.recommended_metres.toFixed(2)} metres`;
+        el('estimate-summary').textContent = `Source-based planning estimate · ${data.fabric_width_inches} inch fabric · no width discount`;
         el('estimate-message').textContent = data.message;
-        el('estimate-components').textContent = data.components.length > 1
-          ? data.components.map(p => `${p.garment}: ${p.min_metres.toFixed(2)}–${p.max_metres.toFixed(2)} m`).join(' + ') : '';
+        el('estimate-components').textContent = `Formula: ${data.calculation.source_formula_metres.toFixed(4)} m + `
+          + `${data.calculation.extra_purchase_margin_metres.toFixed(2)} m purchase margin; rounded upward.`;
+        const source = el('estimate-source');
+        source.hidden = true;
+        if (data.source && new URL(data.source.url).protocol === 'https:') {
+          source.href = data.source.url;
+          source.textContent = `${data.source.title} — page ${data.source.printed_page}`;
+          source.hidden = false;
+        }
         el('estimate-assumptions').replaceChildren(...data.assumptions.map(note => {
           const item = doc.createElement('li'); item.textContent = note; return item;
         }));
         el('estimate-result').hidden = false;
-        status.textContent = 'Estimate ready. No image/video was generated.';
+        status.textContent = 'Source-based estimate ready. Check the stated scope before purchase.';
       } catch (error) { status.textContent = error.message || 'Could not estimate fabric.'; }
       finally { button.disabled = false; }
     });

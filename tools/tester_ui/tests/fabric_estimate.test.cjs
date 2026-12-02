@@ -2,6 +2,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const estimator = require('../js/fabric_estimate.js');
 const input = {height:'175',width:'44',chest:'',garment:'shirt',body:'regular',sleeve:'full',style:'plain'};
 
@@ -22,6 +23,14 @@ test('optional chest is omitted, custom value is numeric, irrelevant fields excl
   assert.equal(estimator.payload({...input,chest:'40.5'}).chest_inches, 40.5);
   assert.ok(!('sleeve' in estimator.payload({...input,garment:'pant'})));
   assert.equal(estimator.payload({...input,garment:'kurta',style:'pathani'}).garment_style, 'pathani');
+  assert.ok(!('garment_length_cm' in data));
+  assert.ok(!('sleeve_length_cm' in data));
+  assert.equal(data.fabric_pattern, 'unspecified');
+  assert.equal(data.pre_shrunk, false);
+  const measured = estimator.payload({...input,length:'80',sleeveLength:'60',pattern:'plain',preShrunk:true});
+  assert.equal(measured.garment_length_cm,80);
+  assert.equal(measured.sleeve_length_cm,60);
+  assert.equal(measured.pre_shrunk,true);
 });
 
 test('request sends one JSON calculation request without generation fields or credentials', async () => {
@@ -50,9 +59,55 @@ test('calculator form is separate from the generation form and assets are instal
   const html = fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   assert.ok(html.indexOf('id="fabric-estimate-form"') < html.indexOf('id="tryon-form"'));
   assert.ok(html.indexOf('</form>',html.indexOf('id="fabric-estimate-form"')) < html.indexOf('id="tryon-form"'));
-  assert.ok(html.includes('js/fabric_estimate.js?v=1'));
+  assert.ok(html.includes('js/fabric_estimate.js?v=2'));
   assert.ok(html.includes('css/fabric_estimate.css?v=1'));
   const installer = fs.readFileSync(path.join(__dirname,'../../install_tester_ui.py'),'utf8');
   assert.ok(installer.includes('js/fabric_estimate.js'));
   assert.ok(installer.includes('css/fabric_estimate.css'));
+});
+
+function uiFixture(initialReply) {
+  const elements = new Map(); let reply = initialReply;
+  const el = id => {
+    if (!elements.has(id)) elements.set(id, {value:'',hidden:false,disabled:false,checked:false,
+      textContent:'',events:{},addEventListener(name,fn){this.events[name]=fn;},
+      querySelector(){return {value:'regular'};},replaceChildren(...children){this.children=children;}});
+    return elements.get(id);
+  };
+  const values = {'api-url':'https://example.com/api/replace-fabric/', 'estimate-height':'175',
+    'estimate-width':'44','estimate-garment':'shirt','estimate-chest-preset':'40',
+    'estimate-length':'80','estimate-sleeve-length':'60','estimate-pattern':'plain',
+    'estimate-sleeve':'full','estimate-style':'plain'};
+  Object.entries(values).forEach(([key,value]) => { el(key).value=value; });
+  el('estimate-pre-shrunk').checked=true;
+  const doc = {getElementById:el,createElement:()=>({textContent:''})};
+  const context = vm.createContext({document:doc,URL,fetch:async()=>({ok:true,json:async()=>reply})});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/fabric_estimate.js'),'utf8'),context);
+  return {el,setReply:value=>{reply=value;},submit:()=>el('fabric-estimate-form').events.submit({preventDefault(){}})};
+}
+
+test('UI shows the single recommended quantity, policy and official source', async () => {
+  const f = uiFixture({status:'estimated',estimated_fabric:{recommended_metres:2.75},fabric_width_inches:44,
+    calculation:{source_formula_metres:2.3016,extra_purchase_margin_metres:.25},
+    source:{url:'https://scert.kerala.gov.in/book.pdf#page=88',title:'SCERT Kerala',printed_page:88},
+    assumptions:['Basic cut'],message:'Check layout.'});
+  await f.submit();
+  assert.equal(f.el('estimate-result').hidden,false);
+  assert.equal(f.el('estimate-quantity').textContent,'2.75 metres');
+  assert.match(f.el('estimate-components').textContent,/2.3016 m.*0.25 m purchase margin/);
+  assert.equal(f.el('estimate-source').hidden,false);
+  assert.match(f.el('estimate-source').textContent,/SCERT Kerala.*88/);
+  f.setReply({status:'needs_measurements',estimated_fabric:null,missing_fields:['chest_inches'],message:'Measure first.'});
+  await f.submit();
+  assert.equal(f.el('estimate-result').hidden,true);
+  assert.match(f.el('estimate-status').textContent,/Measure first.*chest/);
+});
+
+test('unknown-shrinkage or unsupported requests never display a quantity', async () => {
+  const f = uiFixture({status:'needs_tailor_review',estimated_fabric:null,message:'Unknown shrinkage.'});
+  await f.submit();
+  assert.equal(f.el('estimate-result').hidden,true);
+  assert.equal(f.el('estimate-quantity').textContent,'');
+  assert.equal(f.el('estimate-submit').disabled,false);
+  assert.match(f.el('estimate-status').textContent,/Unknown shrinkage/);
 });

@@ -1,35 +1,29 @@
-"""Editable planning assumptions, NOT a tailor-validated measurement dataset.
-
-All lengths are centimetres. Rectangular piece envelopes deliberately avoid
-pretending to solve a tailor's nesting/marker problem. Keep calibration here,
-separate from image/video garment builders. See docs/fabric_estimation.md.
+"""Source facts and purchase policy, kept separate from all AI prompts.
+SCERT Kerala, Fashion and Apparel Designing, second year (2016).
+No height-to-body proportions or invented size multipliers.
 """
+from decimal import Decimal
 
-BODY_PROFILES = {
-    # chest / height (only when chest is absent), approximate belly / chest
-    "slim": (0.52, 0.94),
-    "regular": (0.57, 1.00),
-    "broad_shoulders": (0.57, 1.00),
-    "small_tummy": (0.57, 1.08),
-    "heavy_tummy": (0.60, 1.20),
-    "heavy_build": (0.65, 1.12),
-}
-
+BODY_PROFILES = (
+    "slim", "regular", "broad_shoulders", "small_tummy", "heavy_tummy", "heavy_build",
+)
 BODY_ALIASES = {"trim": "regular", "plus": "heavy_build"}
-
-TOP_PROFILES = {
-    # body length / height, wearing ease around torso, collar/cuff reserve
-    "shirt": {"length": 0.43, "ease": 12, "reserve": 20},
-    "kurta": {"length": 0.60, "ease": 16, "reserve": 20},
-    "kurti_pant": {"length": 0.58, "ease": 16, "reserve": 15},
-}
-
 SUPPORTED_GARMENTS = ("shirt", "kurta", "pant", "kurti_pant")
 SUPPORTED_KURTA_STYLES = ("plain", "pathani")
+INCH_CM = Decimal("2.54")
+SOURCE_URL = "https://scert.kerala.gov.in/wp-content/uploads/2020/06/12-fashion%20and%20apparel.pdf"
+SOURCE_PROFILES = {
+    "shirt": {"printed_page": 88, "section": "3.6.3 - Estimation of Cloth", "draft_page": 81},
+    "kurta": {"printed_page": 94, "section": "3.6.4 - Estimation of Cloth", "draft_page": 91},
+}
+# Formula/width values explicitly published in the two estimation exercises.
+SOURCE_LENGTH_COUNT = Decimal("2")
+SOURCE_ALLOWANCE_INCHES = Decimal("4")
+SOURCE_FABRIC_WIDTH_INCHES = Decimal("36")
+SHIRT_DRAFT_EXTRA_INCHES = Decimal("4")  # p81, front/back draft 0-2.
+KURTA_HEM_EXTRA_INCHES = Decimal("4")  # p91, quarter-chest hem width.
 
-# An explicit provisional range for unmeasured shape / non-optimal layouts.
-# These are planning margins, NOT statistical confidence intervals.
-MEASURED_CHEST_MARGIN_CM = 2
-INFERRED_CHEST_MARGIN_CM = 10
-PURCHASE_INCREMENT_M = 0.25
-SELVEDGE_RESERVE_CM = 4
+# Retail purchase policy requested by the owner, NOT source-derived tailoring
+# coefficients or a guarantee against shortage. Clearly disclosed in output.
+EXTRA_PURCHASE_MARGIN_M = Decimal("0.25")
+PURCHASE_INCREMENT_M = Decimal("0.25")
