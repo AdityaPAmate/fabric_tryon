@@ -59,7 +59,7 @@ test('calculator form is separate from the generation form and assets are instal
   const html = fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   assert.ok(html.indexOf('id="fabric-estimate-form"') < html.indexOf('id="tryon-form"'));
   assert.ok(html.indexOf('</form>',html.indexOf('id="fabric-estimate-form"')) < html.indexOf('id="tryon-form"'));
-  assert.ok(html.includes('js/fabric_estimate.js?v=2'));
+  assert.ok(html.includes('js/fabric_estimate.js?v=3'));
   assert.ok(html.includes('css/fabric_estimate.css?v=1'));
   const installer = fs.readFileSync(path.join(__dirname,'../../install_tester_ui.py'),'utf8');
   assert.ok(installer.includes('js/fabric_estimate.js'));
@@ -110,4 +110,20 @@ test('unknown-shrinkage or unsupported requests never display a quantity', async
   assert.equal(f.el('estimate-quantity').textContent,'');
   assert.equal(f.el('estimate-submit').disabled,false);
   assert.match(f.el('estimate-status').textContent,/Unknown shrinkage/);
+});
+
+test('kurta guidance is specific and never fills source example measurements into the form', () => {
+  const f = uiFixture({});
+  assert.equal(f.el('estimate-kurta-guide').hidden,true);
+  f.el('estimate-garment').value='kurta';
+  f.el('fabric-estimate-form').events.change();
+  assert.equal(f.el('estimate-kurta-guide').hidden,false);
+  assert.match(f.el('estimate-length-label').textContent,/Full kurta length/);
+  assert.equal(f.el('estimate-length').value,'80');
+  assert.equal(f.el('estimate-sleeve-length').value,'60');
+  assert.equal(f.el('estimate-chest-preset').value,'40');
+  f.el('estimate-garment').value='shirt';
+  f.el('fabric-estimate-form').events.change();
+  assert.equal(f.el('estimate-kurta-guide').hidden,true);
+  assert.equal(f.el('estimate-length-label').textContent,'Garment length (cm, if known)');
 });

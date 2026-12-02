@@ -109,6 +109,13 @@ quantity rather than a low or fabricated recommendation.
 
 ## Tester and verification
 
+For kurta, the tester shows a separate measurement guide with SCERT's sample
+measurements (printed p90) and formula reference (p94). Example values are
+display-only: switching garments never fills them into customer fields. The
+example uses chest 36 inches, full length 35 inches and sleeve 23 inches;
+it is a basic straight kurtha, not a universal size or Pathani rule.
+Missing kurta measurements and unsupported cuts return garment-specific guidance.
+
 Only the local testing panel is updated. It has optional measured lengths,
 plain/patterned fabric selection, pre-shrunk confirmation, a source link and an
 upward-rounded recommended number. No predicted chest or low range is displayed.

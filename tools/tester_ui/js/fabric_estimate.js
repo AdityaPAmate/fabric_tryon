@@ -53,7 +53,13 @@
     const chestPreset = el('estimate-chest-preset');
     let revision = 0;
     function refresh() {
-      el('estimate-style-field').hidden = garment.value !== 'kurta';
+      const isKurta = garment.value === 'kurta';
+      el('estimate-style-field').hidden = !isKurta;
+      el('estimate-kurta-guide').hidden = !isKurta;
+      el('estimate-length-label').textContent = isKurta
+        ? 'Full kurta length — कुर्त्याची पूर्ण लांबी (cm, if known)' : 'Garment length (cm, if known)';
+      el('estimate-sleeve-length-label').textContent = isKurta
+        ? 'Kurta sleeve length — बाह्यांची लांबी (cm, if known)' : 'Sleeve length (cm, if known)';
       el('estimate-sleeve-field').hidden = garment.value === 'pant';
       el('estimate-sleeve-length-field').hidden = garment.value === 'pant';
       const custom = chestPreset.value === 'custom';
@@ -91,7 +97,9 @@
           return;
         }
         if (data.status !== 'estimated' || !data.estimated_fabric) {
-          const names = {chest_inches:'chest',garment_length_cm:'garment length',sleeve_length_cm:'sleeve length'};
+          const names = {chest_inches:'actual chest circumference',
+            garment_length_cm:garment.value === 'kurta' ? 'full kurta length' : 'garment length',
+            sleeve_length_cm:'intended sleeve length'};
           status.textContent = data.message + (data.missing_fields?.length
             ? ' Needed: ' + data.missing_fields.map(key => names[key] || key).join(', ') + '.' : '');
           return;

@@ -40,10 +40,18 @@
             <label class="field"><span>Garment *</span><select id="estimate-garment"><option value="shirt">Shirt</option><option value="kurta">Kurta</option><option value="pant">Straight pant</option><option value="kurti_pant">Straight kurti + pant (no dupatta)</option></select></label>
             <label id="estimate-style-field" class="field" hidden><span>Kurta cut</span><select id="estimate-style"><option value="plain">Plain straight kurta</option><option value="pathani">Pathani</option></select></label>
             <label id="estimate-sleeve-field" class="field"><span>Sleeves</span><select id="estimate-sleeve"><option value="full">Full sleeves</option><option value="half">Half sleeves</option></select></label>
-            <label class="field"><span>Garment length (cm, if known)</span><input id="estimate-length" type="number" min="20" max="160" step="0.1" placeholder="Measure; no height-based default"><small>Back-neck to intended hem. A well-fitting existing garment can help.</small></label>
-            <label id="estimate-sleeve-length-field" class="field"><span>Sleeve length (cm, if known)</span><input id="estimate-sleeve-length" type="number" min="10" max="100" step="0.1" placeholder="Measure the intended sleeve"><small>Shoulder seam to sleeve end, including cuff. Short sleeves need their own length.</small></label>
+            <label class="field"><span id="estimate-length-label">Garment length (cm, if known)</span><input id="estimate-length" type="number" min="20" max="160" step="0.1" placeholder="Measure; no height-based default"><small>Back-neck to intended hem. A well-fitting existing garment can help.</small></label>
+            <label id="estimate-sleeve-length-field" class="field"><span id="estimate-sleeve-length-label">Sleeve length (cm, if known)</span><input id="estimate-sleeve-length" type="number" min="10" max="100" step="0.1" placeholder="Measure the intended sleeve"><small>Shoulder seam to intended sleeve end. Use the length actually wanted.</small></label>
             <label class="field"><span>Fabric design</span><select id="estimate-pattern"><option value="unspecified">Not known</option><option value="plain">Plain — no matching / border / direction</option><option value="patterned">Checks, stripes, print, border or directional</option></select><small>Pattern matching requires its own cutting layout.</small></label>
           </div>
+          <details id="estimate-kurta-guide" class="estimate-help" hidden>
+            <summary>Kurta measurements — कुर्त्याची मापे आणि अधिकृत संदर्भ</summary>
+            <p>Fill your actual chest circumference, full kurta length and intended sleeve length. A shirt size label is not a chest measurement. Do not add tailoring allowance yourself; the formula includes it.</p>
+            <p>Official test example only: chest 36 inches; kurta length 35 inches (88.9 cm); sleeve 23 inches (58.42 cm); fabric width 36 inches. These are not defaults or recommended measurements for you.</p>
+            <p>SCERT basic straight kurta formula: two full lengths + sleeve length + 4 inches. For that example the exact result is 2.4638 m; with the separately disclosed purchase policy the tester recommends 2.75 m. Actual layout still needs confirmation.</p>
+            <p><a href="https://scert.kerala.gov.in/wp-content/uploads/2020/06/12-fashion%20and%20apparel.pdf#page=90" target="_blank" rel="noopener noreferrer">Government of Kerala / SCERT — kurta sample measurements, page 90</a> · <a href="https://scert.kerala.gov.in/wp-content/uploads/2020/06/12-fashion%20and%20apparel.pdf#page=94" target="_blank" rel="noopener noreferrer">Fabric calculation, page 94</a></p>
+            <p>Pathani, flared or other speciality kurtas require a separate cutting layout; the basic rule is not substituted.</p>
+          </details>
           <label class="estimate-extra"><input id="estimate-pre-shrunk" type="checkbox">Fabric is already pre-washed/pre-shrunk as appropriate for this material (confirmed by supplier/tailor).</label>
           <fieldset class="fieldset"><legend>Body type — शरीरयष्टी</legend>
             <div class="estimate-body-grid">
@@ -495,6 +503,6 @@
     <script src="js/video_client.js?v=fabric-video-timing-v6"></script>
     <script src="js/video_ui.js?v=fabric-video-timing-v6"></script>
     <script src="js/app.js?v=fabric-mirror-v4"></script>
-    <script src="js/fabric_estimate.js?v=2"></script>
+    <script src="js/fabric_estimate.js?v=3"></script>
   </body>
 </html>

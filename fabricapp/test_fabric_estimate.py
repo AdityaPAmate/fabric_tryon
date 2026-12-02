@@ -46,6 +46,24 @@ class FabricEstimateTests(SimpleTestCase):
         self.assertEqual(result['estimated_fabric']['recommended_metres'], 2.75)
         self.assertEqual(result['source']['printed_page'], 94)
 
+    def test_kurta_route_defaults_to_plain_and_requests_actual_missing_measurements(self):
+        data = self.data(garment_type='kurta', garment_length_cm=88.9,
+                         sleeve_length_cm=58.42, chest_inches=36)
+        response = APIClient().post('/api/estimate-fabric/', data, format='json')
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.data['estimated_fabric']['recommended_metres'],2.75)
+        self.assertEqual(response.data['source']['printed_page'],94)
+        data.pop('garment_length_cm')
+        response = APIClient().post('/api/estimate-fabric/', data, format='json')
+        self.assertIsNone(response.data['estimated_fabric'])
+        self.assertIn('actual chest circumference',response.data['message'])
+        self.assertIn('garment_length_cm',response.data['missing_fields'])
+        data['garment_style']='pathani'
+        response = APIClient().post('/api/estimate-fabric/', data, format='json')
+        self.assertEqual(response.data['status'],'needs_tailor_review')
+        self.assertIn('Pathani',response.data['message'])
+        self.assertNotIn('Trousers',response.data['message'])
+
     def test_missing_values_never_generate_inferred_numbers(self):
         for field in ('chest_inches', 'garment_length_cm', 'sleeve_length_cm'):
             data = self.data(); data.pop(field)

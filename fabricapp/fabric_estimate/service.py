@@ -19,9 +19,14 @@ def _no_quantity(status, message, missing=()):
 
 def estimate_fabric(data):
     garment = data["garment_type"]
-    if garment not in SOURCE_PROFILES or (
-        garment == "kurta" and data.get("garment_style") != "plain"
-    ):
+    if garment == "kurta" and data.get("garment_style") != "plain":
+        return _no_quantity(
+            "needs_tailor_review",
+            "The verified kurta rule covers only the basic straight kurtha in SCERT "
+            "section 3.6.4. Pathani and other cuts need their own pattern/layout; "
+            "the plain-kurta quantity is not reused.",
+        )
+    if garment not in SOURCE_PROFILES:
         return _no_quantity(
             "needs_tailor_review",
             "This cut/set has no verified automatic rule here. Trousers need their "
@@ -38,8 +43,12 @@ def estimate_fabric(data):
     if missing:
         return _no_quantity(
             "needs_measurements",
-            "Enter the missing measurements. Height/body type alone cannot reliably "
-            "determine chest, garment length or sleeve length.", missing,
+            ("For this kurta, enter actual chest circumference, full kurta length "
+             "and the intended sleeve length. The source example is not your size. "
+             "Height/body type will not replace these measurements.") if garment == "kurta" else (
+                "Enter the missing measurements. Height/body type alone cannot reliably "
+                "determine chest, garment length or sleeve length."
+            ), missing,
         )
     if data["fabric_pattern"] != "plain" or not data["pre_shrunk"]:
         return _no_quantity(
