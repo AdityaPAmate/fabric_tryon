@@ -6,8 +6,10 @@ from django.views.generic import TemplateView
 
 from fabricapp.video.views import GenerateTryOnVideoView, AnimateImageView, VideoJobView, RetryVideoJobView
 from fabricapp.video.views import VideoOptionsView
+from fabricapp.fabric_estimate.views import FabricEstimateView
 
 urlpatterns = [
+    path('estimate-fabric/', FabricEstimateView.as_view(), name='estimate-fabric'),
     path('video-options/', VideoOptionsView.as_view(), name='video-options'),
     path('generate-tryon-video/', GenerateTryOnVideoView.as_view(), name='generate-tryon-video'),
     path('animate-image/', AnimateImageView.as_view(), name='animate-image'),

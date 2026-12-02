@@ -1,0 +1,18 @@
+/* Scoped to the independent local testing panel. */
+.fabric-estimate-panel { margin-bottom: 24px; }
+.fabric-estimate-panel [hidden] { display: none !important; }
+.fabric-estimate-panel > summary { cursor: pointer; font-size: 1.15rem; font-weight: 750; }
+.fabric-estimate-panel .estimate-help { color: var(--muted); line-height: 1.5; }
+.fabric-estimate-panel .estimate-body-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.fabric-estimate-panel .estimate-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--soft); }
+.fabric-estimate-panel .estimate-body input { position: absolute; top: 12px; left: 12px; width: auto; accent-color: var(--accent); }
+.fabric-estimate-panel .estimate-body:has(input:checked) { border-color: var(--accent); outline: 1px solid var(--accent); }
+.fabric-estimate-panel .estimate-body svg { height: 100px; width: 70px; fill: currentColor; color: var(--muted); }
+.fabric-estimate-panel .estimate-extra { display: flex; align-items: center; gap: 8px; margin: 14px 0; }
+.fabric-estimate-panel .estimate-extra input { width: auto; }
+.fabric-estimate-panel .estimate-result { margin-top: 18px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--soft); }
+.fabric-estimate-panel .primary-button { color: var(--surface); }
+.fabric-estimate-panel #estimate-quantity { font-size: 1.4rem; font-weight: 750; margin: 8px 0; }
+.fabric-estimate-panel #estimate-status { overflow-wrap: anywhere; }
+.fabric-estimate-panel li { margin-bottom: 8px; }
+@media(max-width:560px) { .fabric-estimate-panel .estimate-body-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }

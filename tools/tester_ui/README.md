@@ -1,5 +1,11 @@
 # Fabric TryOn tester: image, catalog and video
 
+The independent **Estimate fabric** testing panel calls `/api/estimate-fabric/`.
+Enter height (cm), actual fabric width (inches), garment and body type; chest is
+optional, with preset/custom inches. It never adds these fields to generation
+requests. Results use provisional geometric rules, not tailor-validated data.
+See [estimator contract and limitations](../../docs/fabric_estimation.md).
+
 The new Generate video mode uses the same image options, then animates the generated
 photo with Gimmeclip. All original garment/person/face/pose/camera controls remain.
 Enter your backend API URL; no video token is needed. The Gimmeclip key stays on the backend.

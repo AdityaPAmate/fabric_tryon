@@ -7,7 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'tools/tester_ui'
 TARGET = Path('C:/Users/ADMIN/Desktop/fabric_tryon_tester_ui')
 FILES = ['index.html', 'js/app.js', 'js/api_options.js', 'js/catalog_client.js',
-         'js/request_timer.js', 'css/style.css', 'server.py']
+         'js/request_timer.js', 'js/video_client.js', 'js/video_ui.js', 'js/fabric_estimate.js',
+         'css/style.css', 'css/fabric_estimate.css', 'server.py']
 
 
 def main():
