@@ -1,5 +1,73 @@
 # Fabric estimator: sourced rules and conservative purchasing
 
+## Simple lookup mode (3 December 2026)
+
+The tester now defaults to `method=lookup`. Existing API clients that omit
+`method` still use the unchanged `measured` mode described below.
+
+```text
+POST /api/estimate-fabric/ -> estimator serializer -> mode selection
+  lookup   -> lookup.py -> lookup_profiles.py (published tables)
+  measured -> service.py (existing measurement calculation)
+```
+
+This independent endpoint does not call or modify image, catalog or video
+generation. New tables belong in the registry; do not add garment rules to
+generation prompts. No database, worker, migration or new configuration is needed.
+
+First table: Thread Theory's **Fairfield Button-up Shirt**, not all shirt cuts.
+Primary sources: [publisher's product page](https://threadtheory.ca/collections/thread-theory-pdf-patterns/products/fairfield-button-up-shirt-pdf)
+and [published size/yardage chart](https://cdn.shopify.com/s/files/1/0371/0101/files/Pattern-Info-FB.jpg?v=1699651686).
+
+| Published group | 115 cm cloth | 150 cm cloth |
+| --- | --- | --- |
+| Average, XS–XXL | 2.9 m | 2.1 m |
+| Larger, M–4XL | 2.9 m | 2.3 m |
+
+The table covers main fabric for this pattern. Interfacing is separate. Matching
+checks/stripes and shrinkage can require extra fabric; those extras are not
+quantified by this feature. Other garments, patterned fabric, out-of-chart chest
+sizes and cloth narrower than 115 cm return review guidance without a quantity.
+
+```json
+{
+  "method": "lookup",
+  "garment_type": "shirt",
+  "height_cm": 175,
+  "chest_inches": 40,
+  "body_group": "average"
+}
+```
+
+`height_cm` and `garment_type` are required. Chest is optional; its absence never
+causes an inferred chest size. `body_group` is `average` (default) or `larger`,
+selected explicitly rather than inferred from the six visual body types.
+`lookup_profile` defaults to `fairfield_shirt_v1`. Supply optional
+`fabric_width_cm` OR `fabric_width_inches`, never both. If width is absent,
+150 cm is explicitly assumed and the response says `width_source=assumed`.
+The tester labels this assumption. It must not be treated as the actual cloth width.
+
+The largest published width no greater than actual width is selected: 140 cm
+uses the 115 cm row; 44 inches is below 115 cm and receives no quantity.
+There is no interpolation or width-ratio formula. Optional chest selects the
+next matching published chest size upward. Height above its reference height
+(or the group's highest height when chest is absent) triggers review. This
+height guard is our conservative policy, not the publisher's proven fit limit.
+
+Successful lookup returns `status=reference_only`, `estimated_fabric=null`,
+and `reference_fabric` with `published_metres` and `planning_metres`. It includes
+the source/chart links, selected row and explicit assumptions. For the request
+above: published 2.1 m, planning 2.5 m, assumed width 150 cm, reference size M.
+Planning adds 0.25 m and rounds up to 0.25 m: **our purchasing policy**, not a
+publisher value or guarantee against shortage. It is a named-pattern planning
+reference, not a personalised purchase quote. Validate our own garment cuts
+with real cutting layouts before promoting any table to purchase advice.
+
+Measured-only fields are rejected in lookup mode, and lookup-only fields are
+rejected in measured mode. This prevents a supplied measurement being silently
+ignored. Kurta lookup is deliberately not filled with guessed shirt values;
+its existing measured option remains available.
+
 ## Evidence and scope (checked 2 December 2026)
 
 Primary source: Government of Kerala, Department of Education, SCERT,

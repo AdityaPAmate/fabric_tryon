@@ -12,7 +12,16 @@
   }
 
   function payload(values) {
+    if (values.method === 'lookup') {
+      const data = {method:'lookup', lookup_profile:'fairfield_shirt_v1',
+        height_cm:Number(values.height), garment_type:values.garment,
+        body_group:values.bodyGroup || 'average', fabric_pattern:values.pattern || 'unspecified'};
+      if (values.chest !== '' && values.chest != null) data.chest_inches=Number(values.chest);
+      if (values.lookupWidth !== '' && values.lookupWidth != null) data.fabric_width_cm=Number(values.lookupWidth);
+      return data;
+    }
     const result = {
+      method:'measured',
       height_cm: Number(values.height),
       fabric_width_inches: Number(values.width),
       garment_type: values.garment,
@@ -53,15 +62,26 @@
     const chestPreset = el('estimate-chest-preset');
     let revision = 0;
     function refresh() {
+      const isLookup = el('estimate-method').value === 'lookup';
       const isKurta = garment.value === 'kurta';
-      el('estimate-style-field').hidden = !isKurta;
-      el('estimate-kurta-guide').hidden = !isKurta;
+      el('estimate-lookup-settings').hidden = !isLookup;
+      el('estimate-measured-width-field').hidden = isLookup;
+      el('estimate-width').disabled = isLookup;
+      el('estimate-width').required = !isLookup;
+      el('estimate-lookup-width').disabled = !isLookup;
+      el('estimate-style-field').hidden = isLookup || !isKurta;
+      el('estimate-kurta-guide').hidden = isLookup || !isKurta;
+      el('estimate-length-field').hidden = isLookup;
+      el('estimate-length').disabled = isLookup;
+      el('estimate-body-fieldset').hidden = isLookup;
+      el('estimate-pre-shrunk-field').hidden = isLookup;
       el('estimate-length-label').textContent = isKurta
         ? 'Full kurta length — कुर्त्याची पूर्ण लांबी (cm, if known)' : 'Garment length (cm, if known)';
       el('estimate-sleeve-length-label').textContent = isKurta
         ? 'Kurta sleeve length — बाह्यांची लांबी (cm, if known)' : 'Sleeve length (cm, if known)';
-      el('estimate-sleeve-field').hidden = garment.value === 'pant';
-      el('estimate-sleeve-length-field').hidden = garment.value === 'pant';
+      el('estimate-sleeve-field').hidden = isLookup || garment.value === 'pant';
+      el('estimate-sleeve-length-field').hidden = isLookup || garment.value === 'pant';
+      el('estimate-sleeve-length').disabled = isLookup || garment.value === 'pant';
       const custom = chestPreset.value === 'custom';
       el('estimate-chest-custom-field').hidden = !custom;
       el('estimate-chest-custom').disabled = !custom;
@@ -82,6 +102,8 @@
       const submittedRevision = revision;
       try {
         const data = await request(el('api-url').value.trim(), {
+          method: el('estimate-method').value, bodyGroup:el('estimate-body-group').value,
+          lookupWidth:el('estimate-lookup-width').value,
           height: el('estimate-height').value, width: el('estimate-width').value,
           chest: chestPreset.value === 'custom' ? el('estimate-chest-custom').value : chestPreset.value,
           garment: garment.value, style: el('estimate-style').value,
@@ -96,7 +118,8 @@
           status.textContent = 'Values changed. Calculate again for the updated measurements.';
           return;
         }
-        if (data.status !== 'estimated' || !data.estimated_fabric) {
+        const isReference = data.status === 'reference_only' && data.reference_fabric;
+        if (!isReference && (data.status !== 'estimated' || !data.estimated_fabric)) {
           const names = {chest_inches:'actual chest circumference',
             garment_length_cm:garment.value === 'kurta' ? 'full kurta length' : 'garment length',
             sleeve_length_cm:'intended sleeve length'};
@@ -104,23 +127,31 @@
             ? ' Needed: ' + data.missing_fields.map(key => names[key] || key).join(', ') + '.' : '');
           return;
         }
-        el('estimate-quantity').textContent = `${data.estimated_fabric.recommended_metres.toFixed(2)} metres`;
-        el('estimate-summary').textContent = `Source-based planning estimate · ${data.fabric_width_inches} inch fabric · no width discount`;
+        el('estimate-result-heading').textContent = isReference ? 'Published-pattern reference — not a personal quote' : 'Recommended planning quantity';
+        el('estimate-quantity').textContent = isReference
+          ? `${data.reference_fabric.planning_metres.toFixed(2)} metres — planning reference`
+          : `${data.estimated_fabric.recommended_metres.toFixed(2)} metres`;
+        el('estimate-summary').textContent = isReference
+          ? `${data.body_group} group · ${data.fabric_width_cm} cm width (${data.width_source}) · chart row ${data.chart_width_cm} cm · size ${data.reference_size || 'not checked — chest unknown'}`
+          : `Source-based planning estimate · ${data.fabric_width_inches} inch fabric · no width discount`;
         el('estimate-message').textContent = data.message;
-        el('estimate-components').textContent = `Formula: ${data.calculation.source_formula_metres.toFixed(4)} m + `
+        el('estimate-components').textContent = (isReference
+          ? `Published table: ${data.reference_fabric.published_metres.toFixed(2)} m + `
+          : `Formula: ${data.calculation.source_formula_metres.toFixed(4)} m + `)
           + `${data.calculation.extra_purchase_margin_metres.toFixed(2)} m purchase margin; rounded upward.`;
         const source = el('estimate-source');
         source.hidden = true;
         if (data.source && new URL(data.source.url).protocol === 'https:') {
           source.href = data.source.url;
-          source.textContent = `${data.source.title} — page ${data.source.printed_page}`;
+          source.textContent = data.source.printed_page ? `${data.source.title} — page ${data.source.printed_page}` : `${data.source.title} — official chart`;
           source.hidden = false;
         }
         el('estimate-assumptions').replaceChildren(...data.assumptions.map(note => {
           const item = doc.createElement('li'); item.textContent = note; return item;
         }));
         el('estimate-result').hidden = false;
-        status.textContent = 'Source-based estimate ready. Check the stated scope before purchase.';
+        status.textContent = isReference ? 'Reference ready. Confirm the named pattern and actual fabric width before purchase.'
+          : 'Source-based estimate ready. Check the stated scope before purchase.';
       } catch (error) { status.textContent = error.message || 'Could not estimate fabric.'; }
       finally { button.disabled = false; }
     });

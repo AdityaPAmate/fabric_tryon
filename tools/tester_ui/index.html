@@ -30,17 +30,27 @@
 
       <details class="panel fabric-estimate-panel" open>
         <summary>Estimate fabric — किती कापड लागेल? (testing)</summary>
-        <p class="estimate-help">Independent source-based calculator; uses the API URL below. Basic shirt and plain straight kurta only. Missing measurements, other cuts/sets and non-standard body profiles need review; no invented quantity. SCERT Kerala formula with a separately disclosed purchase margin; not a guarantee against shortage.</p>
+        <p class="estimate-help">Independent testing tool using the API URL below. Start with the simple published shirt lookup. It is a named-pattern planning reference, not a personalised purchase guarantee. The previous measured formula remains available separately; generation settings and prompts are unchanged.</p>
         <form id="fabric-estimate-form">
+          <label class="field"><span>Estimation method</span><select id="estimate-method"><option value="lookup">Simple lookup — published shirt reference</option><option value="measured">Measured formula — advanced</option></select></label>
+          <section id="estimate-lookup-settings" class="fieldset" aria-label="Published lookup reference">
+            <h3>Fairfield Button-up Shirt — Thread Theory</h3>
+            <p class="estimate-help">One specific shirt pattern. Two published body groups; 115 cm and 150 cm fabric rows. Other garment tables are not added yet.</p>
+            <div class="form-grid">
+              <label class="field"><span>Reference body group</span><select id="estimate-body-group"><option value="average">Average figures — XS to XXL</option><option value="larger">Larger figures — M to 4XL</option></select><small>Use the publisher's chart, not a predicted body type.</small></label>
+              <label class="field"><span>Actual fabric width (cm, optional)</span><input id="estimate-lookup-width" type="number" min="90" max="160" step="0.1" placeholder="Blank = 150 cm assumed"><small>A blank width explicitly uses a 150 cm reference. Below 150 cm, the 115 cm row is used only if it fits. No width formula.</small></label>
+            </div>
+            <p><a href="https://threadtheory.ca/pages/fairfield-button-up-size-chart" target="_blank" rel="noopener noreferrer">Official body-size chart</a> · <a href="https://threadtheory.ca/collections/thread-theory-pdf-patterns/products/fairfield-button-up-shirt-pdf" target="_blank" rel="noopener noreferrer">Pattern and fabric requirements</a></p>
+          </section>
           <div class="form-grid">
             <label class="field"><span>Height (cm) *</span><input id="estimate-height" type="number" min="140" max="210" step="0.1" placeholder="175" required><small>Adult range: 140–210 cm.</small></label>
             <label class="field"><span>Chest (inches, if known)</span><select id="estimate-chest-preset"><option value="">Not known — request measurement guidance</option><option>32</option><option>34</option><option>36</option><option>38</option><option>40</option><option>42</option><option>44</option><option>46</option><option>48</option><option>50</option><option>52</option><option>54</option><option>56</option><option value="custom">Custom chest size</option></select><small>Body circumference, not a size label. No chest prediction from height.</small></label>
             <label id="estimate-chest-custom-field" class="field" hidden><span>Custom chest (inches)</span><input id="estimate-chest-custom" type="number" min="28" max="60" step="0.1" placeholder="40.5" disabled></label>
-            <label class="field"><span>Fabric width (inches) *</span><input id="estimate-width" type="number" min="36" max="60" step="0.1" placeholder="44" required><small>Use the actual product width (36–60 inches). No hidden default.</small></label>
+            <label id="estimate-measured-width-field" class="field"><span>Fabric width (inches) *</span><input id="estimate-width" type="number" min="36" max="60" step="0.1" placeholder="44" required><small>Use the actual product width (36–60 inches). No hidden default.</small></label>
             <label class="field"><span>Garment *</span><select id="estimate-garment"><option value="shirt">Shirt</option><option value="kurta">Kurta</option><option value="pant">Straight pant</option><option value="kurti_pant">Straight kurti + pant (no dupatta)</option></select></label>
             <label id="estimate-style-field" class="field" hidden><span>Kurta cut</span><select id="estimate-style"><option value="plain">Plain straight kurta</option><option value="pathani">Pathani</option></select></label>
             <label id="estimate-sleeve-field" class="field"><span>Sleeves</span><select id="estimate-sleeve"><option value="full">Full sleeves</option><option value="half">Half sleeves</option></select></label>
-            <label class="field"><span id="estimate-length-label">Garment length (cm, if known)</span><input id="estimate-length" type="number" min="20" max="160" step="0.1" placeholder="Measure; no height-based default"><small>Back-neck to intended hem. A well-fitting existing garment can help.</small></label>
+            <label id="estimate-length-field" class="field"><span id="estimate-length-label">Garment length (cm, if known)</span><input id="estimate-length" type="number" min="20" max="160" step="0.1" placeholder="Measure; no height-based default"><small>Back-neck to intended hem. A well-fitting existing garment can help.</small></label>
             <label id="estimate-sleeve-length-field" class="field"><span id="estimate-sleeve-length-label">Sleeve length (cm, if known)</span><input id="estimate-sleeve-length" type="number" min="10" max="100" step="0.1" placeholder="Measure the intended sleeve"><small>Shoulder seam to intended sleeve end. Use the length actually wanted.</small></label>
             <label class="field"><span>Fabric design</span><select id="estimate-pattern"><option value="unspecified">Not known</option><option value="plain">Plain — no matching / border / direction</option><option value="patterned">Checks, stripes, print, border or directional</option></select><small>Pattern matching requires its own cutting layout.</small></label>
           </div>
@@ -52,8 +62,8 @@
             <p><a href="https://scert.kerala.gov.in/wp-content/uploads/2020/06/12-fashion%20and%20apparel.pdf#page=90" target="_blank" rel="noopener noreferrer">Government of Kerala / SCERT — kurta sample measurements, page 90</a> · <a href="https://scert.kerala.gov.in/wp-content/uploads/2020/06/12-fashion%20and%20apparel.pdf#page=94" target="_blank" rel="noopener noreferrer">Fabric calculation, page 94</a></p>
             <p>Pathani, flared or other speciality kurtas require a separate cutting layout; the basic rule is not substituted.</p>
           </details>
-          <label class="estimate-extra"><input id="estimate-pre-shrunk" type="checkbox">Fabric is already pre-washed/pre-shrunk as appropriate for this material (confirmed by supplier/tailor).</label>
-          <fieldset class="fieldset"><legend>Body type — शरीरयष्टी</legend>
+          <label id="estimate-pre-shrunk-field" class="estimate-extra"><input id="estimate-pre-shrunk" type="checkbox">Fabric is already pre-washed/pre-shrunk as appropriate for this material (confirmed by supplier/tailor).</label>
+          <fieldset id="estimate-body-fieldset" class="fieldset"><legend>Body type — शरीरयष्टी</legend>
             <div class="estimate-body-grid">
               <label class="estimate-body"><input type="radio" name="estimate-body" value="slim"><svg viewBox="0 0 80 120" aria-hidden="true"><circle cx="40" cy="12" r="10"/><path d="M28 27 L52 27 L50 72 L30 72 Z M29 73 L39 73 L38 115 L27 115 Z M41 73 L51 73 L53 115 L42 115 Z M25 28 L30 31 L22 79 L16 78 Z M50 31 L55 28 L64 78 L58 79 Z"/></svg><span>Slim</span></label>
               <label class="estimate-body"><input type="radio" name="estimate-body" value="regular" checked><svg viewBox="0 0 80 120" aria-hidden="true"><circle cx="40" cy="12" r="10"/><path d="M24 27 L56 27 L56 72 L24 72 Z M25 73 L39 73 L38 115 L23 115 Z M41 73 L55 73 L57 115 L42 115 Z M20 28 L25 31 L17 79 L11 78 Z M55 31 L60 28 L69 78 L63 79 Z"/></svg><span>Regular</span></label>
@@ -67,7 +77,7 @@
           <button id="estimate-submit" type="submit" class="primary-button">Estimate fabric</button>
           <p id="estimate-status" role="status" aria-live="polite"></p>
           <section id="estimate-result" class="estimate-result" hidden aria-label="Fabric estimate result">
-            <h3>Recommended planning quantity</h3><p id="estimate-quantity"></p><p id="estimate-summary"></p><p id="estimate-components"></p><p id="estimate-message"></p><a id="estimate-source" target="_blank" rel="noopener noreferrer" hidden>Official calculation source</a>
+            <h3 id="estimate-result-heading">Fabric planning result</h3><p id="estimate-quantity"></p><p id="estimate-summary"></p><p id="estimate-components"></p><p id="estimate-message"></p><a id="estimate-source" target="_blank" rel="noopener noreferrer" hidden>Official calculation source</a>
             <details><summary>Assumptions and exclusions</summary><ul id="estimate-assumptions"></ul></details>
           </section>
         </form>
@@ -503,6 +513,6 @@
     <script src="js/video_client.js?v=fabric-video-timing-v6"></script>
     <script src="js/video_ui.js?v=fabric-video-timing-v6"></script>
     <script src="js/app.js?v=fabric-mirror-v4"></script>
-    <script src="js/fabric_estimate.js?v=3"></script>
+    <script src="js/fabric_estimate.js?v=4"></script>
   </body>
 </html>

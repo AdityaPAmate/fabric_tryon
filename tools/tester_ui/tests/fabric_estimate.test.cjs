@@ -59,7 +59,7 @@ test('calculator form is separate from the generation form and assets are instal
   const html = fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   assert.ok(html.indexOf('id="fabric-estimate-form"') < html.indexOf('id="tryon-form"'));
   assert.ok(html.indexOf('</form>',html.indexOf('id="fabric-estimate-form"')) < html.indexOf('id="tryon-form"'));
-  assert.ok(html.includes('js/fabric_estimate.js?v=3'));
+  assert.ok(html.includes('js/fabric_estimate.js?v=4'));
   assert.ok(html.includes('css/fabric_estimate.css?v=1'));
   const installer = fs.readFileSync(path.join(__dirname,'../../install_tester_ui.py'),'utf8');
   assert.ok(installer.includes('js/fabric_estimate.js'));
@@ -74,7 +74,7 @@ function uiFixture(initialReply) {
       querySelector(){return {value:'regular'};},replaceChildren(...children){this.children=children;}});
     return elements.get(id);
   };
-  const values = {'api-url':'https://example.com/api/replace-fabric/', 'estimate-height':'175',
+  const values = {'api-url':'https://example.com/api/replace-fabric/', 'estimate-height':'175','estimate-method':'measured',
     'estimate-width':'44','estimate-garment':'shirt','estimate-chest-preset':'40',
     'estimate-length':'80','estimate-sleeve-length':'60','estimate-pattern':'plain',
     'estimate-sleeve':'full','estimate-style':'plain'};
@@ -126,4 +126,36 @@ test('kurta guidance is specific and never fills source example measurements int
   f.el('fabric-estimate-form').events.change();
   assert.equal(f.el('estimate-kurta-guide').hidden,true);
   assert.equal(f.el('estimate-length-label').textContent,'Garment length (cm, if known)');
+});
+
+test('lookup sends only its own fields and omits unknown width', () => {
+  const data=estimator.payload({...input,method:'lookup',bodyGroup:'larger',lookupWidth:'',length:'80'});
+  assert.equal(data.method,'lookup');
+  assert.equal(data.body_group,'larger');
+  assert.equal(data.lookup_profile,'fairfield_shirt_v1');
+  for (const key of ['fabric_width_inches','fabric_width_cm','body_type','garment_length_cm','sleeve']) {
+    assert.ok(!(key in data),key);
+  }
+  assert.equal(estimator.payload({...input,method:'lookup',lookupWidth:'115'}).fabric_width_cm,115);
+});
+
+test('simple mode hides measured fields and clearly labels reference values and assumed width', async () => {
+  const f=uiFixture({status:'reference_only',estimated_fabric:null,
+    reference_fabric:{published_metres:2.1,planning_metres:2.5},body_group:'average',
+    fabric_width_cm:150,width_source:'assumed',chart_width_cm:150,reference_size:null,
+    calculation:{extra_purchase_margin_metres:.25},
+    source:{title:'Thread Theory - Fairfield',url:'https://threadtheory.ca/chart'},
+    assumptions:['Named pattern only'],message:'Not a personal quote.'});
+  f.el('estimate-method').value='lookup';
+  f.el('fabric-estimate-form').events.change();
+  assert.equal(f.el('estimate-lookup-settings').hidden,false);
+  assert.equal(f.el('estimate-width').disabled,true);
+  assert.equal(f.el('estimate-width').required,false);
+  assert.equal(f.el('estimate-length-field').hidden,true);
+  await f.submit();
+  assert.equal(f.el('estimate-result').hidden,false);
+  assert.equal(f.el('estimate-quantity').textContent,'2.50 metres — planning reference');
+  assert.match(f.el('estimate-summary').textContent,/150 cm width \(assumed\)/);
+  assert.match(f.el('estimate-components').textContent,/Published table: 2.10/);
+  assert.doesNotMatch(f.el('estimate-source').textContent,/undefined/);
 });

@@ -1,6 +1,11 @@
 # Fabric TryOn tester: image, catalog and video
 
 The independent **Estimate fabric** testing panel calls `/api/estimate-fabric/`.
+Its default **Published-pattern reference** mode uses the Fairfield shirt table
+with two body groups; chest and actual width are optional. Unknown width is
+explicitly labelled as assumed 150 cm. Results are reference-only, not personal
+purchase quotes, and the named shirt pattern is not reused for other garments.
+Switch to **Measured calculation** for the existing measured flow.
 Enter height (cm), actual fabric width (inches), garment and body type; chest is
 optional, with preset/custom inches. Measured garment/sleeve lengths are also
 accepted. Missing measurements return guidance, not a predicted quantity.

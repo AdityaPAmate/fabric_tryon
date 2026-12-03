@@ -4,6 +4,7 @@ from rest_framework.views import APIView
 
 from .serializers import FabricEstimateSerializer
 from .service import estimate_fabric
+from .lookup import lookup_fabric
 
 
 class FabricEstimateView(APIView):
@@ -17,7 +18,8 @@ class FabricEstimateView(APIView):
         if not serializer.is_valid():
             return Response({"message": "Check the supplied values.", "errors": serializer.errors}, status=400)
         try:
-            result = estimate_fabric(serializer.validated_data)
+            data = serializer.validated_data
+            result = lookup_fabric(data) if data["method"] == "lookup" else estimate_fabric(data)
         except ValueError as exc:
             return Response({"message": str(exc)}, status=400)
         return Response(result)
