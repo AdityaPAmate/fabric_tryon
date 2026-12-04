@@ -1,17 +1,15 @@
 # Fabric TryOn tester: image, catalog and video
 
 The independent **Estimate fabric** testing panel calls `/api/estimate-fabric/`.
-Its default **Published-pattern reference** mode uses the Fairfield shirt table
-with two body groups; chest and actual width are optional. Unknown width is
-explicitly labelled as assumed 150 cm. Results are reference-only, not personal
-purchase quotes, and the named shirt pattern is not reused for other garments.
-Switch to **Measured calculation** for the existing measured flow.
-Enter height (cm), actual fabric width (inches), garment and body type; chest is
-optional, with preset/custom inches. Measured garment/sleeve lengths are also
-accepted. Missing measurements return guidance, not a predicted quantity.
-Source-based rules cover basic shirts/plain kurtas on plain pre-shrunk fabric;
-other cuts/body profiles need review. It never adds fields to generation requests.
-See [estimator contract and limitations](../../docs/fabric_estimation.md).
+For **Shirt**, enter chest, stomach, shirt length, sleeve length, and shoulder
+width in cm, plus optional fabric width (cm, default 150) and safety buffer
+(default 0.05 = 5%). It calculates a regular-fit full-sleeve cutting layout
+and works for plain, printed, striped, and check fabrics.
+For **Kurta** (and pant / kurti + pant review), enter height (cm), actual fabric
+width (inches), garment and body type; chest is optional, with preset/custom
+inches, and measured garment/sleeve lengths are accepted. Missing measurements
+return guidance, not a predicted quantity. It never adds fields to generation
+requests. See [estimator contract and limitations](../../docs/fabric_estimation.md).
 
 The new Generate video mode uses the same image options, then animates the generated
 photo with Gimmeclip. All original garment/person/face/pose/camera controls remain.

@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_CEILING
 from .profiles import (
     EXTRA_PURCHASE_MARGIN_M, INCH_CM, PURCHASE_INCREMENT_M, SOURCE_ALLOWANCE_INCHES,
     SOURCE_FABRIC_WIDTH_INCHES, SOURCE_LENGTH_COUNT, SOURCE_PROFILES, SOURCE_URL,
-    SHIRT_DRAFT_EXTRA_INCHES, KURTA_HEM_EXTRA_INCHES,
+    KURTA_HEM_EXTRA_INCHES,
 )
 
 
@@ -43,12 +43,10 @@ def estimate_fabric(data):
     if missing:
         return _no_quantity(
             "needs_measurements",
-            ("For this kurta, enter actual chest circumference, full kurta length "
-             "and the intended sleeve length. The source example is not your size. "
-             "Height/body type will not replace these measurements.") if garment == "kurta" else (
-                "Enter the missing measurements. Height/body type alone cannot reliably "
-                "determine chest, garment length or sleeve length."
-            ), missing,
+            "For this kurta, enter actual chest circumference, full kurta length "
+            "and the intended sleeve length. The source example is not your size. "
+            "Height/body type will not replace these measurements.",
+            missing,
         )
     if data["fabric_pattern"] != "plain" or not data["pre_shrunk"]:
         return _no_quantity(
@@ -59,11 +57,9 @@ def estimate_fabric(data):
         )
     chest = _decimal(data["chest_inches"])
     width = _decimal(data["fabric_width_inches"])
-    # Necessary width checks from source drafts, NOT a proof of marker fit:
-    # shirt p81: chest/2 + 4 inches; kurta p91 hem: (chest/4 + 4) on fold.
-    draft_width = (chest / 2 + SHIRT_DRAFT_EXTRA_INCHES) if garment == "shirt" else (
-        2 * (chest / 4 + KURTA_HEM_EXTRA_INCHES)
-    )
+    # Necessary width check from source draft, NOT a proof of marker fit:
+    # kurta p91 hem: (chest/4 + 4) on fold.
+    draft_width = 2 * (chest / 4 + KURTA_HEM_EXTRA_INCHES)
     if draft_width > SOURCE_FABRIC_WIDTH_INCHES or width < SOURCE_FABRIC_WIDTH_INCHES:
         return _no_quantity(
             "needs_tailor_review",

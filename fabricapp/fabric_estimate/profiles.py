@@ -9,18 +9,17 @@ BODY_PROFILES = (
 )
 BODY_ALIASES = {"trim": "regular", "plus": "heavy_build"}
 SUPPORTED_GARMENTS = ("shirt", "kurta", "pant", "kurti_pant")
+NON_SHIRT_GARMENTS = ("kurta", "pant", "kurti_pant")
 SUPPORTED_KURTA_STYLES = ("plain", "pathani")
 INCH_CM = Decimal("2.54")
 SOURCE_URL = "https://scert.kerala.gov.in/wp-content/uploads/2020/06/12-fashion%20and%20apparel.pdf"
 SOURCE_PROFILES = {
-    "shirt": {"printed_page": 88, "section": "3.6.3 - Estimation of Cloth", "draft_page": 81},
     "kurta": {"printed_page": 94, "section": "3.6.4 - Estimation of Cloth", "draft_page": 91},
 }
-# Formula/width values explicitly published in the two estimation exercises.
+# Formula/width values explicitly published in the kurta estimation exercise.
 SOURCE_LENGTH_COUNT = Decimal("2")
 SOURCE_ALLOWANCE_INCHES = Decimal("4")
 SOURCE_FABRIC_WIDTH_INCHES = Decimal("36")
-SHIRT_DRAFT_EXTRA_INCHES = Decimal("4")  # p81, front/back draft 0-2.
 KURTA_HEM_EXTRA_INCHES = Decimal("4")  # p91, quarter-chest hem width.
 
 # Retail purchase policy requested by the owner, NOT source-derived tailoring
