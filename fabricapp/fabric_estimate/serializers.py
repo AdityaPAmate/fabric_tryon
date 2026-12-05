@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from rest_framework import serializers
 
 from .profiles import (
-    BODY_ALIASES, BODY_PROFILES, NON_SHIRT_GARMENTS, SUPPORTED_KURTA_STYLES,
+    BODY_ALIASES, BODY_PROFILES, NON_LAYOUT_GARMENTS, SUPPORTED_KURTA_STYLES,
 )
 
 
@@ -47,8 +47,19 @@ class ShirtFabricEstimateSerializer(_StrictSerializer):
     safety_buffer = FiniteFloatField(required=False, default=0.05, min_value=0, max_value=1)
 
 
+class PantFabricEstimateSerializer(_StrictSerializer):
+    """Inputs in cm for regular-fit formal trouser cutting layout."""
+
+    garment_type = serializers.ChoiceField(choices=("pant",))
+    waist = FiniteFloatField(min_value=30, max_value=220)
+    hip = FiniteFloatField(min_value=30, max_value=240)
+    pant_len = FiniteFloatField(min_value=20, max_value=160)
+    fabric_width = FiniteFloatField(required=False, default=150, min_value=10, max_value=300)
+    safety_buffer = FiniteFloatField(required=False, default=0.05, min_value=0, max_value=1)
+
+
 class FabricEstimateSerializer(_StrictSerializer):
-    """Measured-input serializer for kurta, pant and kurti_pant."""
+    """Measured-input serializer for kurta and kurti_pant."""
 
     height_cm = FiniteFloatField(min_value=140, max_value=210)
     chest_inches = FiniteFloatField(
@@ -59,7 +70,7 @@ class FabricEstimateSerializer(_StrictSerializer):
         choices=BODY_PROFILES + tuple(BODY_ALIASES), default="regular",
     )
     broad_shoulders = serializers.BooleanField(default=False)
-    garment_type = serializers.ChoiceField(choices=NON_SHIRT_GARMENTS)
+    garment_type = serializers.ChoiceField(choices=NON_LAYOUT_GARMENTS)
     garment_style = serializers.ChoiceField(
         choices=SUPPORTED_KURTA_STYLES, required=False,
     )
@@ -77,12 +88,9 @@ class FabricEstimateSerializer(_StrictSerializer):
             raise serializers.ValidationError({
                 "garment_style": "Only used for kurta; omit it for other garments.",
             })
-        if garment == "pant" and "sleeve" in data:
-            raise serializers.ValidationError({"sleeve": "Not used for pant."})
         if garment == "kurta":
             data.setdefault("garment_style", "plain")
-        if garment != "pant":
-            data.setdefault("sleeve", "full")
+        data.setdefault("sleeve", "full")
         if data.get("garment_length_cm") is not None and data["garment_length_cm"] >= data["height_cm"]:
             raise serializers.ValidationError({"garment_length_cm": "Check units: garment length must be below body height."})
         data["body_type"] = BODY_ALIASES.get(data["body_type"], data["body_type"])

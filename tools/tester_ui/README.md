@@ -5,7 +5,13 @@ For **Shirt**, enter chest, stomach, shirt length, sleeve length, and shoulder
 width in cm, plus optional fabric width (cm, default 150) and safety buffer
 (default 0.05 = 5%). It calculates a regular-fit full-sleeve cutting layout
 and works for plain, printed, striped, and check fabrics.
-For **Kurta** (and pant / kurti + pant review), enter height (cm), actual fabric
+For **Pant**, enter waist, hip, and pant length in cm, plus optional fabric
+width (cm, default 150) and safety buffer (default 0.05 = 5%) to calculate a
+regular-fit formal trouser layout.
+Both **Shirt** and **Pant** render a client-side live SVG cutting layout diagram
+(with continuous fabric width, 2 cm selvedge borders, color-coded pattern pieces,
+and step-by-step playback) directly in the browser without backend image load.
+For **Kurta** (and kurti + pant review), enter height (cm), actual fabric
 width (inches), garment and body type; chest is optional, with preset/custom
 inches, and measured garment/sleeve lengths are accepted. Missing measurements
 return guidance, not a predicted quantity. It never adds fields to generation

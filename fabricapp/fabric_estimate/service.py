@@ -29,8 +29,8 @@ def estimate_fabric(data):
     if garment not in SOURCE_PROFILES:
         return _no_quantity(
             "needs_tailor_review",
-            "This cut/set has no verified automatic rule here. Trousers need their "
-            "own waist/hip and cutting layout; shirt rules are not substituted.",
+            "This cut/set has no verified automatic rule here. Sets need their "
+            "own cutting layout; kurta rules are not substituted.",
         )
     if data["body_type"] not in ("slim", "regular") or data["broad_shoulders"]:
         return _no_quantity(

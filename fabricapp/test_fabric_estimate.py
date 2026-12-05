@@ -5,8 +5,9 @@ from unittest.mock import patch
 from django.test import SimpleTestCase
 from rest_framework.test import APIClient
 
+from fabricapp.fabric_estimate.pant import calculate_pant_fabric
 from fabricapp.fabric_estimate.serializers import (
-    FabricEstimateSerializer, ShirtFabricEstimateSerializer,
+    FabricEstimateSerializer, PantFabricEstimateSerializer, ShirtFabricEstimateSerializer,
 )
 from fabricapp.fabric_estimate.service import estimate_fabric
 from fabricapp.fabric_estimate.shirt import calculate_shirt_fabric
@@ -124,6 +125,109 @@ class ShirtFabricEstimateTests(SimpleTestCase):
                 self.assertFalse(serializer.is_valid(), (field, val))
 
 
+class PantFabricEstimateTests(SimpleTestCase):
+    def pant_data(self, **overrides):
+        data = dict(
+            garment_type="pant",
+            waist=86,
+            hip=102,
+            pant_len=102,
+        )
+        data.update(overrides)
+        return data
+
+    def test_pant_route_has_no_generation_or_database_work(self):
+        with patch('fabricapp.ai.main.generate_tryon_image') as generate:
+            response = APIClient().post('/api/estimate-fabric/', self.pant_data(), format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+        generate.assert_not_called()
+        self.assertEqual(response.data['status'], 'estimated')
+        self.assertEqual(response.data['garment_type'], 'pant')
+        self.assertEqual(response.data['estimate_type'], 'pant_cutting_layout')
+        self.assertEqual(response.data['fabric_width_cm'], 150)
+        self.assertEqual(response.data['safety_buffer'], 0.05)
+        self.assertEqual(len(response.data['placed_parts']), 14)
+        self.assertNotIn('job_id', response.data)
+
+    def test_pant_algorithm_matches_widths_and_non_overlapping_parts(self):
+        measurements = dict(waist=86, hip=102, pant_len=102)
+        results = {w: calculate_pant_fabric(**measurements, fabric_width=w) for w in (150, 112, 90)}
+        self.assertLessEqual(results[150]['raw_length_cm'], results[90]['raw_length_cm'])
+        for width, res in results.items():
+            self.assertEqual(res['fabric_width_cm'], width)
+            self.assertEqual(
+                res['final_length_meters'],
+                round((res['raw_length_cm'] * 1.05) / 100, 2),
+            )
+            cuttable = width - 4
+            parts = res['placed_parts']
+            self.assertEqual(len(parts), 14)
+            for p in parts:
+                self.assertGreaterEqual(p['x'], 0)
+                self.assertGreaterEqual(p['y'], 0)
+                self.assertLessEqual(p['x'] + p['w'], cuttable + 0.02)
+                self.assertLessEqual(p['y'] + p['l'], res['raw_length_cm'] + 0.02)
+            for i, a in enumerate(parts):
+                for b in parts[i + 1:]:
+                    separated = (
+                        a['x'] + a['w'] <= b['x'] + 0.02
+                        or b['x'] + b['w'] <= a['x'] + 0.02
+                        or a['y'] + a['l'] <= b['y'] + 0.02
+                        or b['y'] + b['l'] <= a['y'] + 0.02
+                    )
+                    self.assertTrue(separated, (width, a, b))
+
+    def test_pant_custom_width_and_safety_buffer_via_api(self):
+        response = APIClient().post(
+            '/api/estimate-fabric/',
+            self.pant_data(fabric_width=90, safety_buffer=0.1),
+            format='json',
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        expected = calculate_pant_fabric(86, 102, 102, fabric_width=90, safety_buffer=0.1)
+        self.assertEqual(response.data['raw_length_cm'], expected['raw_length_cm'])
+        self.assertEqual(response.data['final_length_meters'], expected['final_length_meters'])
+        self.assertEqual(response.data['placed_parts'], expected['placed_parts'])
+
+    def test_pant_too_narrow_fabric_width_returns_400_with_message(self):
+        response = APIClient().post(
+            '/api/estimate-fabric/',
+            self.pant_data(fabric_width=30),
+            format='json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Back_L', response.data['message'])
+
+    def test_pant_rejects_kurta_fields_and_invalid_values(self):
+        for extra in (
+            {'height_cm': 175},
+            {'fabric_width_inches': 44},
+            {'chest_inches': 40},
+            {'pre_shrunk': True},
+            {'sleeve': 'full'},
+        ):
+            payload = self.pant_data(**extra)
+            response = APIClient().post('/api/estimate-fabric/', payload, format='json')
+            self.assertEqual(response.status_code, 400, extra)
+
+        for field in ('waist', 'hip', 'pant_len'):
+            payload = self.pant_data()
+            payload.pop(field)
+            response = APIClient().post('/api/estimate-fabric/', payload, format='json')
+            self.assertEqual(response.status_code, 400, field)
+
+        for field, bad_values in {
+            'waist': [True, 'NaN', 'Infinity', 10, 300, None],
+            'hip': [True, 'NaN', 10, 300, None],
+            'pant_len': [True, 'Infinity', 5, 250, None],
+            'fabric_width': [True, 'NaN', 4, 500, None],
+            'safety_buffer': [True, 'Infinity', -0.1, 1.5, None],
+        }.items():
+            for val in bad_values:
+                serializer = PantFabricEstimateSerializer(data=self.pant_data(**{field: val}))
+                self.assertFalse(serializer.is_valid(), (field, val))
+
+
 class KurtaFabricEstimateTests(SimpleTestCase):
     def data(self, **overrides):
         data = dict(
@@ -218,7 +322,6 @@ class KurtaFabricEstimateTests(SimpleTestCase):
 
     def test_unverified_cuts_and_profiles_have_no_numeric_fallback(self):
         for overrides in (
-            {'garment_type': 'pant'},
             {'garment_type': 'kurti_pant'},
             {'garment_type': 'kurta', 'garment_style': 'pathani'},
             {'body_type': 'small_tummy'},

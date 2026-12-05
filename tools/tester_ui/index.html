@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Fabric Try-on Tester</title>
     <link rel="stylesheet" href="css/style.css" />
-    <link rel="stylesheet" href="css/fabric_estimate.css?v=2" />
+    <link rel="stylesheet" href="css/fabric_estimate.css?v=3" />
   </head>
   <body>
     <main class="page-shell">
@@ -30,10 +30,10 @@
 
       <details class="panel fabric-estimate-panel" open>
         <summary>Estimate fabric — किती कापड लागेल? (testing)</summary>
-        <p class="estimate-help">Independent testing tool using the API URL below. Shirt uses the regular-fit full-sleeve cutting layout calculator (in cm, works for plain, printed, striped, and check fabrics). Kurta uses the SCERT measured rules; generation settings and prompts are unchanged.</p>
+        <p class="estimate-help">Independent testing tool using the API URL below. Shirt and Pant use regular-fit cutting layout calculators (in cm) with a live client-side SVG layout viewer. Kurta uses SCERT measured rules; generation settings and prompts are unchanged.</p>
         <form id="fabric-estimate-form">
           <div class="form-grid">
-            <label class="field field-wide"><span>Garment *</span><select id="estimate-garment"><option value="shirt">Shirt (Regular fit full-sleeve)</option><option value="kurta">Kurta</option><option value="pant">Straight pant</option><option value="kurti_pant">Straight kurti + pant (no dupatta)</option></select></label>
+            <label class="field field-wide"><span>Garment *</span><select id="estimate-garment"><option value="shirt">Shirt (Regular fit full-sleeve)</option><option value="pant">Pant (Regular fit formal trouser)</option><option value="kurta">Kurta</option><option value="kurti_pant">Straight kurti + pant (no dupatta)</option></select></label>
           </div>
           <section id="estimate-shirt-fields" class="form-grid" aria-label="Shirt measurements in cm">
             <label class="field"><span>Chest — छातीचा पूर्ण घेर (cm) *</span><input id="estimate-shirt-chest" type="number" min="30" max="220" step="0.1" placeholder="100" required><small>Full chest circumference in cm.</small></label>
@@ -43,6 +43,13 @@
             <label class="field"><span>Shoulder width — खांद्याची रुंदी (cm) *</span><input id="estimate-shirt-shoulder" type="number" min="20" max="100" step="0.1" placeholder="46" required><small>Shoulder width in cm.</small></label>
             <label class="field"><span>Fabric width — कापडाचा पन्हा (cm)</span><input id="estimate-shirt-fabric-width" type="number" min="40" max="300" step="0.1" value="150" placeholder="150"><small>Default 150 cm (e.g. 150, 112, 90). 2 cm selvedge deducted on each side.</small></label>
             <label class="field"><span>Safety buffer</span><input id="estimate-shirt-safety-buffer" type="number" min="0" max="1" step="0.01" value="0.05" placeholder="0.05"><small>Extra shrinkage &amp; cutting margin (default 0.05 = 5%).</small></label>
+          </section>
+          <section id="estimate-pant-fields" class="form-grid" hidden aria-label="Pant measurements in cm">
+            <label class="field"><span>Waist — कमरेचा पूर्ण घेर (cm) *</span><input id="estimate-pant-waist" type="number" min="30" max="220" step="0.1" placeholder="86" disabled><small>Full waist circumference in cm.</small></label>
+            <label class="field"><span>Hip / Seat — सीट / हिपचा पूर्ण घेर (cm) *</span><input id="estimate-pant-hip" type="number" min="30" max="240" step="0.1" placeholder="102" disabled><small>Full hip / seat circumference in cm.</small></label>
+            <label class="field"><span>Pant length — पॅन्टची तयार लांबी (cm) *</span><input id="estimate-pant-len" type="number" min="20" max="160" step="0.1" placeholder="102" disabled><small>Finished pant length including waistband in cm.</small></label>
+            <label class="field"><span>Fabric width — कापडाचा पन्हा (cm)</span><input id="estimate-pant-fabric-width" type="number" min="10" max="300" step="0.1" value="150" placeholder="150" disabled><small>Default 150 cm (double panha) or e.g. 90 cm (single panha).</small></label>
+            <label class="field"><span>Safety buffer</span><input id="estimate-pant-safety-buffer" type="number" min="0" max="1" step="0.01" value="0.05" placeholder="0.05" disabled><small>Extra shrinkage &amp; cutting margin (default 0.05 = 5%).</small></label>
           </section>
           <div id="estimate-kurta-fields" hidden>
             <div class="form-grid">
@@ -81,6 +88,20 @@
           <p id="estimate-status" role="status" aria-live="polite"></p>
           <section id="estimate-result" class="estimate-result" hidden aria-label="Fabric estimate result">
             <h3 id="estimate-result-heading">Fabric planning result</h3><p id="estimate-quantity"></p><p id="estimate-summary"></p><p id="estimate-components"></p><p id="estimate-message"></p><a id="estimate-source" target="_blank" rel="noopener noreferrer" hidden>Official calculation source</a>
+            <div id="estimate-layout-box" class="estimate-layout-box" hidden>
+              <div class="estimate-layout-header">
+                <h4>Fabric cutting layout — <span id="estimate-layout-dims"></span></h4>
+                <div class="estimate-layout-controls">
+                  <button id="estimate-layout-play" type="button" class="secondary-button">Play step-by-step</button>
+                  <button id="estimate-layout-prev" type="button" class="secondary-button">Prev</button>
+                  <button id="estimate-layout-next" type="button" class="secondary-button">Next</button>
+                  <button id="estimate-layout-all" type="button" class="secondary-button">Show all</button>
+                  <span id="estimate-layout-step-label" class="estimate-layout-step-label"></span>
+                </div>
+              </div>
+              <div id="estimate-layout-legend" class="estimate-layout-legend"></div>
+              <div id="estimate-layout-canvas" class="estimate-layout-canvas"></div>
+            </div>
             <details><summary id="estimate-details-summary">Assumptions and exclusions</summary><ul id="estimate-assumptions"></ul></details>
           </section>
         </form>
@@ -516,6 +537,6 @@
     <script src="js/video_client.js?v=fabric-video-timing-v6"></script>
     <script src="js/video_ui.js?v=fabric-video-timing-v6"></script>
     <script src="js/app.js?v=fabric-mirror-v4"></script>
-    <script src="js/fabric_estimate.js?v=5"></script>
+    <script src="js/fabric_estimate.js?v=6"></script>
   </body>
 </html>

@@ -15,4 +15,16 @@
 .fabric-estimate-panel #estimate-quantity { font-size: 1.4rem; font-weight: 750; margin: 8px 0; }
 .fabric-estimate-panel #estimate-status { overflow-wrap: anywhere; }
 .fabric-estimate-panel li { margin-bottom: 8px; }
+.fabric-estimate-panel .estimate-layout-box { margin: 14px 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.fabric-estimate-panel .estimate-layout-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.fabric-estimate-panel .estimate-layout-header h4 { margin: 0; font-size: 1rem; }
+.fabric-estimate-panel .estimate-layout-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fabric-estimate-panel .estimate-layout-controls .secondary-button { padding: 6px 10px; font-size: 0.85rem; }
+.fabric-estimate-panel .estimate-layout-controls .secondary-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.fabric-estimate-panel .estimate-layout-step-label { font-size: 0.85rem; color: var(--muted); margin-left: 4px; }
+.fabric-estimate-panel .estimate-layout-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; font-size: 0.82rem; color: var(--muted); }
+.fabric-estimate-panel .estimate-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.fabric-estimate-panel .estimate-legend-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.25); }
+.fabric-estimate-panel .estimate-layout-canvas { width: 100%; overflow-x: auto; }
+.fabric-estimate-panel .estimate-layout-svg { display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto; }
 @media(max-width:560px) { .fabric-estimate-panel .estimate-body-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }

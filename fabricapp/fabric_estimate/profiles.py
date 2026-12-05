@@ -8,8 +8,8 @@ BODY_PROFILES = (
     "slim", "regular", "broad_shoulders", "small_tummy", "heavy_tummy", "heavy_build",
 )
 BODY_ALIASES = {"trim": "regular", "plus": "heavy_build"}
-SUPPORTED_GARMENTS = ("shirt", "kurta", "pant", "kurti_pant")
-NON_SHIRT_GARMENTS = ("kurta", "pant", "kurti_pant")
+SUPPORTED_GARMENTS = ("shirt", "pant", "kurta", "kurti_pant")
+NON_LAYOUT_GARMENTS = ("kurta", "kurti_pant")
 SUPPORTED_KURTA_STYLES = ("plain", "pathani")
 INCH_CM = Decimal("2.54")
 SOURCE_URL = "https://scert.kerala.gov.in/wp-content/uploads/2020/06/12-fashion%20and%20apparel.pdf"
